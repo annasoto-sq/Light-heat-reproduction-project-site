@@ -1,0 +1,1829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light &amp; Heat Replication</title>
+<meta name="description" content="Reproducing the light-and-heat model of in vivo optogenetics, and what it implies for moving from rodents to psychiatric patients. A Build project in an optogenetics series.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0A1F44; --navy2:#0B3C5D; --paper:#F4F9FB; --card:#FFFFFF;
+  --teal:#2EC4B6; --mint:#7BE0AD; --cyan:#4CC9F0; --forest:#0F3D3E;
+  --ink:#0B1E33; --muted:#3F5568; --line:#D4E4EA;
+  --teal-ink:#0A6B63; --link:#0B5C8A;
+  --heat:#C2410C; /* only used to describe the author's orange-red figures */
+  --r-lg:26px; --r-md:20px; --r-sm:12px;
+  --shadow:0 1px 2px rgba(10,31,68,.06),0 10px 30px -12px rgba(10,31,68,.18);
+  --sans:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:var(--link)}
+h1,h2,h3,h4{line-height:1.12;margin:0 0 .5em}
+h2{font:400 clamp(2.3rem,5.4vw,3.6rem)/1.02 var(--serif);letter-spacing:-.015em}
+h1 em,h2 em{font-style:italic}
+h2 em{color:var(--teal-ink)}
+.editorial h2 em{color:var(--mint)}
+h3{font:700 1.2rem/1.3 var(--sans);letter-spacing:-.005em}
+p{margin:0 0 1em}
+code{font:500 .9em ui-monospace,SFMono-Regular,Consolas,monospace;background:#E3F1F2;color:#0A4D47;padding:.08em .35em;border-radius:6px}
+.wrap{width:min(1180px,100% - 32px);margin-inline:auto}
+section{padding:clamp(64px,9vw,112px) 0}
+.eyebrow{display:inline-flex;align-items:center;gap:.5em;font:700 .76rem/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--teal-ink);margin-bottom:1rem}
+.eyebrow::before{content:"";width:22px;height:2px;background:currentColor;border-radius:2px}
+.lede{font-size:1.15rem;color:var(--muted);max-width:62ch}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:12px;top:-60px;background:#fff;color:var(--ink);padding:10px 14px;border-radius:10px;z-index:100}
+.skip:focus{top:12px}
+
+/* buttons */
+.btn{--bg:var(--teal);--fg:#04201E;display:inline-flex;align-items:center;gap:.55em;padding:.8em 1.25em;border-radius:999px;border:0;background:var(--bg);color:var(--fg);font:700 .82rem/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px -8px rgba(46,196,182,.6)}
+.btn.ghost{--bg:transparent;--fg:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.btn.dark{--bg:var(--navy);--fg:#fff}
+.btn.outline{--bg:transparent;--fg:var(--navy);box-shadow:inset 0 0 0 1.5px var(--navy)}
+.btn.small{padding:.7em 1.1em;font-size:.74rem}
+.btn svg{width:1.05em;height:1.05em}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:1.25rem}
+.pill{display:inline-flex;align-items:center;gap:.4em;padding:.35em .8em;border-radius:999px;font:600 .78rem/1.2 var(--sans);background:#E1F4F2;color:#08514B}
+.pill.blue{background:#E2F2FB;color:#0B4A6F}
+.pill.dark{background:rgba(255,255,255,.1);color:#CFF6EE;border:1px solid rgba(255,255,255,.18)}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:.5em 1em;font:600 .9rem/1 var(--sans);cursor:pointer;transition:all .2s}
+.chip:hover{border-color:var(--teal)}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(10,31,68,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav .wrap{display:flex;align-items:center;gap:16px;height:64px}
+.brand{color:#fff;text-decoration:none;font:700 .98rem/1.1 var(--sans);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand small{display:block;font-weight:500;color:#9FD9E8;font-size:.74rem;letter-spacing:.04em}
+.brand-dot{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 50% 60%,var(--mint),var(--teal) 45%,transparent 70%);box-shadow:0 0 18px rgba(123,224,173,.6);flex:none}
+.navlinks{display:flex;gap:2px;margin-left:auto;list-style:none;padding:0;margin-block:0}
+.navlinks a{color:#D6E8F2;text-decoration:none;font-size:.86rem;font-weight:500;padding:.5em .6em;border-radius:8px}
+.navlinks a:hover,.navlinks a[aria-current="true"]{color:#fff;background:rgba(255,255,255,.08)}
+.nav .btn{margin-left:8px}
+.menu-btn{display:none;margin-left:auto;background:none;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;padding:8px 12px;font:600 .9rem var(--sans);cursor:pointer}
+@media (max-width:1080px){
+  .menu-btn{display:inline-flex}
+  .navlinks{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--navy);padding:12px 16px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .navlinks.open{display:flex}
+  .navlinks a{padding:.75em .6em;font-size:1rem}
+  .nav .btn{margin-left:0}
+}
+@media (max-width:520px){.nav .btn{display:none}.brand small{display:none}}
+
+/* hero */
+.hero{position:relative;background:radial-gradient(1200px 600px at 78% 30%,rgba(76,201,240,.18),transparent 60%),radial-gradient(800px 500px at 10% 100%,rgba(46,196,182,.18),transparent 60%),linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:clamp(48px,7vw,96px) 0 clamp(64px,8vw,104px);overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font:400 clamp(2.5rem,5.6vw,4.4rem)/1.06 var(--serif);letter-spacing:-.01em;margin:.35em 0 .35em;padding:0 .1em .14em 0;background:linear-gradient(100deg,#fff 0%,#D9F7F1 45%,var(--mint) 80%,var(--cyan) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{font:600 clamp(.88rem,1.4vw,1.02rem)/1.6 var(--sans);text-transform:uppercase;letter-spacing:.14em;color:#CBE6F1;max-width:44ch;margin-bottom:1.6rem}
+.tldr{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:var(--r-md);padding:18px 20px;max-width:60ch;color:#E3F1F7;font-size:1rem}
+.tldr strong{color:#fff}
+.tiles{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch;margin:1.6rem 0 0;max-width:560px}
+.tile{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);border-radius:var(--r-md);padding:16px 18px;cursor:help}
+.tile .num{font:400 clamp(2.2rem,5vw,3.2rem)/1 var(--serif);color:#fff;font-variant-numeric:tabular-nums}
+.tile .num span{font-size:.5em;color:#A9E9DD;margin-left:.1em}
+.tile .lbl{font-size:.82rem;color:#BFE0EC;margin-top:6px}
+.tile.me{box-shadow:0 0 0 1px rgba(123,224,173,.4),0 0 40px -8px rgba(123,224,173,.45)}
+.vs{align-self:center;font:600 .8rem var(--sans);color:#9FC9DA;letter-spacing:.1em}
+.tip{position:absolute;left:0;right:0;top:calc(100% + 10px);background:#fff;color:var(--ink);font-size:.86rem;line-height:1.45;padding:12px 14px;border-radius:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(-4px);pointer-events:none;transition:all .2s;z-index:5;min-width:220px}
+.tiles:hover .tip,.tiles:focus-within .tip{opacity:1;transform:none}
+.hero-art{position:relative;aspect-ratio:1/1;max-width:480px;width:100%;justify-self:center}
+.hero-art svg{width:100%;height:100%;overflow:visible}
+.ripple{transform-origin:242px 198px;animation:ripple 6s ease-out infinite;opacity:0}
+.ripple:nth-of-type(2){animation-delay:1.5s}.ripple:nth-of-type(3){animation-delay:3s}.ripple:nth-of-type(4){animation-delay:4.5s}
+@keyframes ripple{0%{transform:scale(.2);opacity:.75}100%{transform:scale(1.6);opacity:0}}
+.plume{animation:breathe 5s ease-in-out infinite;transform-origin:242px 198px}
+@keyframes breathe{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@media (max-width:880px){.hero-grid{grid-template-columns:1fr}.hero-art{max-width:340px;order:-1;margin-bottom:-12px}}
+@media (max-width:440px){.tiles{grid-template-columns:1fr;}.vs{text-align:center}}
+
+/* cards / bento */
+.card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:clamp(20px,3vw,32px);border:1px solid rgba(212,228,234,.7)}
+.bento{display:grid;gap:18px;grid-template-columns:repeat(12,1fr)}
+.span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-7{grid-column:span 7}.span-6{grid-column:span 6}.span-5{grid-column:span 5}.span-4{grid-column:span 4}
+@media (max-width:880px){.bento>*{grid-column:span 12!important}}
+.section-head{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:end;margin-bottom:36px}
+@media (max-width:880px){.section-head{grid-template-columns:1fr}}
+.note{background:#EAF7F5;border-left:4px solid var(--teal);border-radius:12px;padding:14px 16px;font-size:.95rem;color:#0E3B3A}
+.note.blue{background:#E8F4FB;border-color:var(--cyan);color:#0B3A57}
+.callout{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(120deg,#0F3D3E,#0B3C5D);color:#E8FBF6;border-radius:var(--r-md);padding:18px 20px;box-shadow:0 0 0 1px rgba(123,224,173,.25),0 12px 40px -18px rgba(46,196,182,.6)}
+.callout strong{color:#fff}
+.callout .ic{flex:none;width:34px;height:34px;border-radius:50%;background:rgba(123,224,173,.18);display:grid;place-items:center;color:var(--mint);font-weight:700}
+
+/* why */
+.why-stat{background:var(--forest);color:#E6FAF4;border-radius:var(--r-lg);padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:100%}
+.why-stat .big{font:400 clamp(2.4rem,5vw,3.6rem)/1 var(--serif);color:var(--mint)}
+.why-stat a.btn{align-self:flex-start}
+
+/* model stepper */
+.stepper{display:grid;grid-template-columns:300px 1fr;gap:20px}
+@media (max-width:880px){.stepper{grid-template-columns:1fr}}
+.steptabs{display:flex;flex-direction:column;gap:10px}
+@media (max-width:880px){.steptabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}}
+.steptab{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);padding:14px 16px;cursor:pointer;font:inherit;color:var(--ink);display:flex;gap:12px;align-items:flex-start;transition:all .2s;min-width:200px}
+.steptab .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 .9rem var(--sans);background:#E1F4F2;color:#08514B}
+.steptab b{display:block;font-size:.98rem}
+.steptab small{color:var(--muted);font-size:.82rem}
+.steptab[aria-selected="true"]{border-color:var(--navy);background:var(--navy);color:#fff}
+.steptab[aria-selected="true"] small{color:#BFE0EC}
+.steptab[aria-selected="true"] .n{background:var(--teal);color:#04201E}
+.steppanel{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center}
+@media (max-width:700px){.steppanel{grid-template-columns:1fr}}
+.steppanel .viz{background:radial-gradient(circle at 50% 30%,#123E63,#0A1F44);border-radius:var(--r-md);aspect-ratio:4/3;position:relative;overflow:hidden}
+.viz canvas{width:100%;height:100%;display:block}
+.viz .tag{position:absolute;left:10px;bottom:10px;font-size:.72rem;color:#CFE8F3;background:rgba(10,31,68,.7);border:1px solid rgba(255,255,255,.2);padding:.3em .6em;border-radius:999px}
+.def{border-bottom:1.5px dotted var(--teal-ink);cursor:help}
+details.protocol{margin-top:20px;border-radius:var(--r-md);background:#fff;border:1px solid var(--line)}
+details.protocol summary{cursor:pointer;padding:16px 20px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.protocol summary::-webkit-details-marker{display:none}
+details.protocol summary::after{content:"+";font-size:1.4rem;color:var(--teal-ink)}
+details.protocol[open] summary::after{content:"–"}
+.protocol ol{margin:0;padding:0 20px 20px 20px;list-style:none;counter-reset:s;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.protocol li{counter-increment:s;background:var(--paper);border-radius:14px;padding:12px 14px 12px 52px;position:relative;font-size:.95rem}
+.protocol li::before{content:counter(s);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem}
+
+/* run explorer */
+.seg{display:inline-flex;background:#E4EEF3;border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;padding:.6em 1.2em;font:600 .95rem var(--sans);color:var(--ink);cursor:pointer}
+.seg button[aria-checked="true"]{background:var(--navy);color:#fff;box-shadow:0 4px 14px -6px rgba(10,31,68,.6)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.metric{background:var(--paper);border-radius:16px;padding:14px 16px}
+.metric .k{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.metric .v{font:400 2.05rem/1.1 var(--serif);margin-top:4px;font-variant-numeric:tabular-nums}
+.metric .v small{font:500 .8rem var(--sans);color:var(--muted)}
+.runcard{transition:opacity .35s,transform .35s}
+.runcard.swap{opacity:0;transform:translateY(8px)}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:56px 1fr 74px;align-items:center;gap:10px;font-size:.9rem}
+.bar .track{height:14px;background:#E6EEF2;border-radius:999px;overflow:hidden}
+.bar .fill{height:100%;border-radius:999px;background:#9CC9D9;transition:width .7s cubic-bezier(.2,.8,.2,1),background .3s}
+.bar.on .fill{background:linear-gradient(90deg,var(--teal),var(--cyan))}
+.bar.on{font-weight:700}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums}
+.consts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* figure lab */
+.peel{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media (max-width:880px){.peel{grid-template-columns:1fr}}
+.peelsteps{display:grid;gap:10px}
+.peelstep{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px;cursor:pointer;font:inherit;color:var(--ink)}
+.peelstep .sw{flex:none;width:44px;height:26px;border-radius:999px;background:#D7E3E8;position:relative;transition:background .2s;margin-top:2px}
+.peelstep .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.peelstep[aria-pressed="true"]{border-color:var(--teal-ink)}
+.peelstep[aria-pressed="true"] .sw{background:var(--teal-ink)}
+.peelstep[aria-pressed="true"] .sw::after{transform:translateX(18px)}
+.peelstep b{display:block}
+.peelstep small{color:var(--muted);display:block;font-size:.88rem;line-height:1.45}
+.peelstep .pill{margin-top:6px}
+.schem{background:#0A1F44;border-radius:var(--r-md);padding:12px;position:relative}
+.schem svg{width:100%;height:auto;display:block}
+.schem .cap{color:#CFE8F3;font-size:.8rem;padding:6px 4px 2px}
+.hue{display:none;gap:10px;margin-top:10px}
+.hue.show{display:grid;grid-template-columns:1fr 1fr}
+.hue div{border-radius:10px;padding:8px 10px;font-size:.78rem;color:#fff}
+.figgrid{display:grid;gap:12px;margin-top:28px}
+.fighead,.figrow{display:grid;grid-template-columns:170px repeat(3,1fr);gap:12px;align-items:stretch}
+.fighead div{font:600 .82rem/1.3 var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:0 4px}
+.figrow{border:2px solid transparent;border-radius:var(--r-md);background:#fff;padding:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;box-shadow:var(--shadow);transition:border-color .2s,transform .2s}
+.figrow:hover{transform:translateY(-1px)}
+.figrow[aria-selected="true"]{border-color:var(--teal-ink)}
+.figrow .rl b{display:block;font-size:1.02rem}
+.figrow .rl small{color:var(--muted);font-size:.8rem}
+.figrow figure{margin:0;background:#fff;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #EEF3F5}
+.figrow figure img{width:100%;height:auto;max-height:170px;object-fit:contain}
+.mcap{display:none}
+@media (max-width:760px){
+  .figrow figure{flex-direction:column}
+  .mcap{display:block;font-size:.7rem;font-weight:600;color:var(--muted);padding:4px 0}
+  .fighead{display:none}
+  .figrow{grid-template-columns:repeat(3,1fr)}
+  .figrow .rl{grid-column:1/-1}
+}
+.focus{margin-top:22px;display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+@media (max-width:980px){.focus{grid-template-columns:1fr}}
+.ba{position:relative;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1.2/1}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+.ba .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.ba .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:var(--teal);transform:translateX(-1.5px);pointer-events:none}
+.ba .handle::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:.95rem;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.ba .lab{position:absolute;top:8px;font-size:.72rem;font-weight:600;padding:.3em .6em;border-radius:999px;background:rgba(10,31,68,.85);color:#fff}
+.ba .lab.l{left:8px}.ba .lab.r{right:8px}
+.ba-range{width:100%;margin-top:10px;accent-color:var(--teal-ink)}
+.figcap{font-size:.82rem;color:var(--muted);margin-top:8px}
+.paperpanel{background:#fff;border-radius:16px;border:1px solid var(--line);padding:10px}
+.compare ul{padding-left:1.1em;margin:0 0 12px}
+.compare li{margin-bottom:.6em;font-size:.96rem}
+.keybox{background:var(--forest);color:#E6FAF4;border-radius:16px;padding:14px 16px;font-size:.95rem}
+.keybox strong{color:var(--mint)}
+.condbadge{display:inline-block;background:#FFF;border:1.5px dashed var(--navy2);color:var(--navy2);border-radius:999px;padding:.2em .7em;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.spot{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:700px){.spot{grid-template-columns:1fr}}
+.spot figure{margin:0;background:#fff;border-radius:16px;border:2px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:8px}
+.spot figure.correct{border-color:var(--teal-ink)}
+.spot figure.wrong{border-color:#9AB0BD;opacity:.75}
+.spot figcaption{font-size:.85rem;color:var(--muted)}
+
+/* exchange lab */
+.scrolly{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (max-width:880px){.scrolly{grid-template-columns:1fr}}
+.scrolly .sticky{position:sticky;top:90px;align-self:start}
+.eqcard{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;border-radius:var(--r-lg);padding:28px;min-height:280px;display:flex;flex-direction:column;justify-content:center;gap:12px;position:relative;overflow:hidden}
+.eqcard .eq{font:400 clamp(1.7rem,4vw,2.6rem)/1.1 var(--serif)}
+.eqcard .eq em{font-style:normal;color:var(--mint)}
+.eqcard p{color:#CBE6F1;margin:0}
+.eqcard .dots{display:flex;gap:6px;margin-top:8px}
+.eqcard .dots i{width:28px;height:4px;border-radius:4px;background:rgba(255,255,255,.2)}
+.eqcard .dots i.on{background:var(--mint)}
+.sstep{border:1.5px solid var(--line);background:#fff;border-radius:var(--r-md);padding:20px;margin-bottom:14px;opacity:.6;transition:opacity .3s,border-color .3s;cursor:pointer;display:block;width:100%;text-align:left;font:inherit;color:inherit}
+.sstep.on{opacity:1;border-color:var(--teal-ink)}
+.sstep h3{margin-bottom:.3em}
+.sstep p{margin:0;color:var(--muted)}
+.calc{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;margin-top:28px}
+@media (max-width:980px){.calc{grid-template-columns:1fr}}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.readout .metric .v{font-size:2rem}
+input[type=range]{width:100%;accent-color:var(--teal-ink);height:28px}
+.rangeLbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mini{width:100%;border-collapse:collapse;font-size:.95rem;margin-top:10px}
+.mini th,.mini td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.mini th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.mini tr.hl td{background:#DDF4EF;font-weight:700}
+.status{display:inline-block;margin-top:4px;font-size:.88rem;font-weight:600;padding:.35em .8em;border-radius:999px;background:#E8F4FB;color:#0B3A57}
+.caveat{background:#fff;border:2px solid var(--navy);border-radius:var(--r-md);padding:20px}
+.caveat h3{display:flex;gap:8px;align-items:center}
+.caveat ul{padding-left:1.1em;margin:0;font-size:.95rem}
+.caveat li{margin-bottom:.55em}
+.fig4wrap{background:#fff;border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow);margin-top:18px}
+.fig4wrap svg{width:100%;height:auto;display:block;touch-action:none}
+.fig4wrap .mk{cursor:grab}
+.fig4wrap .mk:focus{outline:none}
+.fig4wrap .mk:focus circle.ring{stroke:var(--cyan);stroke-width:4}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.85rem;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.lg-band{width:22px;height:12px;background:#DDE6F3;border:1px solid #B5C6DD}
+.lg-dash{width:22px;border-top:3px dashed #0A6B63}
+.lg-line{width:22px;height:3px;background:var(--navy2)}
+.lg-dot{width:22px;border-top:3px dotted var(--ink)}
+.owen{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.owen div{background:var(--paper);border-radius:14px;padding:12px 14px;font-size:.9rem}
+.owen b{display:block;font:400 1.3rem/1.2 var(--serif);color:var(--navy2);margin-bottom:4px}
+
+/* diary */
+.diary{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:20px}
+.dcard{background:#fff;border-radius:var(--r-md);box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.dcard[hidden]{display:none}
+.dcard button{all:unset;box-sizing:border-box;display:block;width:100%;padding:18px 20px;cursor:pointer}
+.dcard button:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px}
+.dcard .cat{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.dcard h3{font-size:1.02rem;margin:.4em 0 0;font-weight:600}
+.dcard .more{font-size:.82rem;color:var(--link);margin-top:8px;display:inline-block}
+.dcard .body{padding:0 20px 18px;font-size:.93rem}
+.dcard .body dt{font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:10px}
+.dcard .body dd{margin:2px 0 0}
+.lesson{margin-top:24px;font:400 clamp(1.3rem,2.6vw,1.9rem)/1.3 var(--serif);background:var(--forest);color:#fff;border-radius:var(--r-lg);padding:28px 32px;position:relative}
+.lesson span{color:var(--mint)}
+
+/* quiz */
+.game{display:grid;grid-template-columns:1fr 1.3fr;gap:18px}
+@media (max-width:880px){.game{grid-template-columns:1fr}}
+.ring{width:84px;height:84px;flex:none}
+.ring circle{fill:none;stroke-width:8}
+.ring .bg{stroke:#E1ECF0}.ring .fg{stroke:var(--teal-ink);stroke-linecap:round;transition:stroke-dashoffset .5s}
+.qhead{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.opts{display:grid;gap:10px;margin:14px 0}
+.opt{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-size:.96rem;cursor:pointer;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--teal)}
+.opt.right{border-color:var(--teal-ink);background:#E1F4F0}
+.opt.bad{border-color:#5B7385;background:#EEF2F5;text-decoration:line-through;text-decoration-color:#5B7385}
+.opt:disabled{cursor:default}
+.feedback{min-height:1.5em;font-size:.95rem}
+.badge{display:flex;gap:18px;align-items:center;background:linear-gradient(140deg,var(--navy),var(--forest));color:#fff;border-radius:var(--r-md);padding:20px}
+.badge .medal{width:76px;height:76px;border-radius:50%;flex:none;display:grid;place-items:center;font:400 1.6rem var(--serif);background:radial-gradient(circle at 40% 35%,var(--mint),var(--teal) 60%,#0A6B63);color:#04201E;box-shadow:0 0 30px rgba(123,224,173,.5)}
+.predict .big{font:400 2.6rem/1 var(--serif);color:var(--navy2);font-variant-numeric:tabular-nums}
+
+/* accordion */
+.acc{display:grid;gap:10px}
+.acc-item{background:#fff;border-radius:var(--r-md);border:1px solid var(--line)}
+.acc-item h3{margin:0}
+.acc-item button{all:unset;box-sizing:border-box;display:flex;width:100%;justify-content:space-between;gap:12px;padding:18px 20px;cursor:pointer;font:600 1.02rem/1.35 var(--sans)}
+.acc-item button:focus-visible{outline:3px solid var(--cyan);outline-offset:-3px;border-radius:var(--r-md)}
+.acc-item button::after{content:"+";font-size:1.3rem;color:var(--teal-ink);line-height:1}
+.acc-item button[aria-expanded="true"]::after{content:"–"}
+.acc-item .panel{padding:0 20px 18px;color:var(--muted)}
+
+/* learned */
+.editorial{background:var(--forest);color:#E6FAF4}
+.editorial h2{color:#fff}
+.editorial .eyebrow{color:var(--mint)}
+.editorial p{color:#CFEDE5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:32px 0}
+@media (max-width:700px){.stats{grid-template-columns:1fr}}
+.stat{border-top:1px solid rgba(255,255,255,.25);padding-top:16px}
+.stat .n{font:400 clamp(2.4rem,5vw,3.6rem)/1 var(--serif);color:var(--mint)}
+.stat p{font-size:.92rem;margin-top:8px}
+.quote{font:400 clamp(1.3rem,2.6vw,1.9rem)/1.35 var(--serif);font-style:italic;color:#fff;max-width:30ch}
+
+/* transparency */
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.file{background:#fff;border:1.5px dashed #9FC2CF;border-radius:16px;padding:16px}
+.file code{font-size:.95rem}
+.file p{font-size:.88rem;color:var(--muted);margin:.5em 0}
+.refs{padding-left:1.2em;font-size:.95rem}
+.refs li{margin-bottom:.6em}
+footer{background:var(--navy);color:#B8D3E0;padding:40px 0;font-size:.9rem}
+footer a{color:#D9F2FB}
+
+/* lightbox */
+dialog.lb{border:0;border-radius:var(--r-md);padding:0;max-width:min(1000px,94vw);width:100%;background:#fff;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+dialog.lb::backdrop{background:rgba(6,18,40,.75);backdrop-filter:blur(3px)}
+.lb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.lb-head h2{font:600 1rem var(--sans);margin:0}
+.lb-body{padding:16px;max-height:78vh;overflow:auto}
+.lb-body img{margin:auto;width:auto;max-width:100%}
+.lb-body figcaption{font-size:.85rem;color:var(--muted);margin-top:10px}
+.xbtn{border:0;background:var(--paper);border-radius:50%;width:38px;height:38px;font-size:1.2rem;cursor:pointer;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:999px;font-size:.92rem;z-index:200;transition:transform .3s;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.ph{display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(45deg,#EEF5F8,#EEF5F8 10px,#E5EFF3 10px,#E5EFF3 20px);color:var(--muted);font-size:.8rem;padding:20px;border-radius:10px;min-height:120px;width:100%}
+.todo-link::after{content:"link to be added";margin-left:.5em;font-size:.68rem;font-weight:700;letter-spacing:.04em;background:#E2F2FB;color:#0B4A6F;padding:.2em .5em;border-radius:999px;vertical-align:middle}
+.btn.todo-link::after{background:rgba(255,255,255,.25);color:inherit}
+/* v2: disabled buttons, intro cards, citations, readings, runs table */
+.btn[aria-disabled="true"]{opacity:.62;cursor:not-allowed;transform:none!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important}
+.btn .soon{font-size:.64rem;letter-spacing:.06em;background:rgba(255,255,255,.16);padding:.25em .55em;border-radius:999px}
+.intro-card{display:flex;flex-direction:column;gap:.2rem}
+.intro-card .k{font:700 .74rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal-ink)}
+.intro-card h3{font:400 1.7rem/1.15 var(--serif);margin:.35rem 0 .6rem}
+.intro-card p{margin:0 0 .8rem}
+.intro-card p:last-child{margin-bottom:0}
+.intro-card .emph{font-weight:700;color:var(--navy)}
+.intro-card .stat-row{display:flex;flex-wrap:wrap;gap:8px;margin:.2rem 0 .9rem}
+.cite{color:var(--teal-ink);font-weight:600;text-decoration:none;border-bottom:1px dotted currentColor;white-space:nowrap}
+.cite:hover,.cite:focus-visible{border-bottom-style:solid}
+.reads{display:grid;gap:14px;margin-top:12px}
+.read{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:6px 14px;align-items:center}
+.read .lab{font-weight:700;font-size:.95rem}
+.read .lab small{display:block;font-weight:400;color:var(--muted);font-size:.84rem;margin-top:2px}
+.read .val{font:400 1.7rem/1 var(--serif);text-align:right;font-variant-numeric:tabular-nums}
+.read .track{grid-column:1 / -1;margin-top:1.3em;height:14px;background:#E6EEF2;border-radius:999px;position:relative}
+.read .fill{position:absolute;inset:0 auto 0 0;border-radius:999px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.read.patch .fill{background:linear-gradient(90deg,var(--teal),var(--mint))}
+.read.hot6 .fill{background:#9CC9D9}
+.read.hot60 .fill{background:linear-gradient(90deg,#1F7FB8,var(--cyan))}
+.read .ref{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--navy)}
+.read .ref span{position:absolute;top:-1.5em;left:50%;transform:translateX(-50%);font-size:.72rem;font-weight:700;color:var(--navy);white-space:nowrap}
+.read .tag{grid-column:1 / -1;font-size:.82rem;color:#0B4A6F}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid #D4E4EA;margin-top:12px}
+.runtbl{border-collapse:collapse;width:100%;min-width:720px;font-size:.88rem;background:#fff}
+.runtbl th,.runtbl td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #E2ECF0}
+.runtbl th{background:var(--paper);font-weight:700;font-size:.78rem;letter-spacing:.04em;color:var(--navy)}
+.runtbl tr:last-child td{border-bottom:0}
+.runtbl td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.runtbl .nr{color:var(--muted);font-style:italic}
+.footnote{font-size:.84rem;color:var(--muted);margin:.6rem 0 0}
+.measured{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6rem}
+.twopart{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:.8rem}
+.twopart > div{background:var(--paper);border-radius:14px;padding:14px 16px;font-size:.95rem}
+.twopart b.k{display:block;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink);margin-bottom:4px}
+.audit{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:14px}
+.audit > div{background:var(--paper);border-radius:14px;padding:16px 18px;font-size:.95rem}
+.audit h4{margin:0 0 .4rem;font-size:1rem}
+.mdesc p{margin:0 0 .8rem}
+main li a:not(.btn),main p a:not(.btn){overflow-wrap:anywhere}
+/* Watch / Loom */
+.navsoon{font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:var(--mint);color:#04201E;border-radius:999px;padding:.15em .5em;margin-left:.35em;vertical-align:middle}
+#watch{background:linear-gradient(180deg,#0A1F44,#0B2A50);color:#E3F1F7}
+#watch h2{color:#fff}#watch h2 em{color:var(--mint)}#watch .lede{color:#CBE6F1}#watch .eyebrow{color:var(--mint)}
+.watch-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:880px){.watch-grid{grid-template-columns:1fr}}
+.poster{position:relative;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#0F3D5E,#061533 70%);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 60px -30px rgba(0,0,0,.6);width:100%;padding:0;display:block;color:inherit;font:inherit;text-align:left}
+.poster svg{position:absolute;inset:0;width:100%;height:100%}
+.poster .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:18px}
+.poster .soonpill{align-self:flex-start;background:rgba(123,224,173,.16);border:1px solid rgba(123,224,173,.5);color:var(--mint);font:800 .72rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:.55em .9em;border-radius:999px}
+.poster .play{align-self:center;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35)}
+.poster .play svg{position:static;width:26px;height:26px}
+.poster .ptitle{font:400 clamp(1.2rem,2.6vw,1.8rem)/1.1 var(--serif);color:#fff}
+button.poster{cursor:pointer}button.poster:hover .play{background:var(--teal)}
+.poster iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.chapters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chapters .chip{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);color:#E3F1F7}
+.chapters .chip[aria-disabled="true"]{opacity:.72;border-style:dashed;cursor:not-allowed}
+.transcript{border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 16px;margin-top:6px}
+.transcript summary{cursor:pointer;font-weight:700}
+.transcript p{margin:.6rem 0 0;color:#CBE6F1}
+#watch .btn.ghost[aria-disabled="true"]{color:#fff}
+.watch-side p{color:#CBE6F1}
+.patchbox{background:var(--paper);border-radius:14px;padding:14px 16px;margin-top:14px;font-size:.93rem}
+.patchbox h4{margin:0 0 .4rem;font-size:.98rem}
+.patchbox p{margin:0 0 .6rem}.patchbox ul{margin:0 0 .6rem;padding-left:1.1em}
+.finding{background:linear-gradient(135deg,#0B3C5D,#0A1F44);color:#E6F6FB;border-radius:16px;padding:16px 18px;margin-top:14px}
+.finding .pill{background:var(--mint);color:#04201E}
+.finding p{margin:.6rem 0 0}.finding b{color:#fff}
+.ratecard table,.nctable{width:100%;border-collapse:collapse;font-size:.92rem}
+.ratecard th,.ratecard td{padding:10px 12px;border-bottom:1px solid #E2ECF0;text-align:left;vertical-align:top}
+.ratecard th{background:var(--paper);font-size:.78rem;letter-spacing:.04em}
+.ratecard tr.primary td{background:#EAF7F5}
+.toggle{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:#E6EEF2;margin:.4rem 0 .6rem}
+.toggle button{border:0;background:transparent;border-radius:999px;padding:.5em .95em;font:700 .78rem var(--sans);color:var(--navy);cursor:pointer}
+.toggle button[aria-checked="true"]{background:var(--navy);color:#fff}
+.switch{display:inline-flex;align-items:center;gap:10px;font-size:.9rem;font-weight:600;cursor:pointer;margin:.4rem 0}
+.switch input{width:18px;height:18px;accent-color:var(--teal-ink)}
+.computed{display:inline-block;margin-top:8px;font-size:.8rem;font-weight:700;color:#7A4A00;background:#FFF3D6;border-radius:999px;padding:.3em .75em}
+.fromwriteup{display:inline-block;margin-top:8px;font-size:.8rem;font-weight:700;color:#08514B;background:#E1F4F2;border-radius:999px;padding:.3em .75em}
+.verdict{font-weight:700}
+.nc{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:14px}
+.nc > div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:.93rem}
+.nc .n{font:400 1.9rem/1 var(--serif);color:var(--teal-ink)}
+.nc h4{margin:.3rem 0 .4rem;font-size:1.02rem}
+.nc p{margin:0}
+.nc-close{margin-top:16px}
+
+/* reveal */
+.reveal{opacity:1;transform:none}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+  .ripple{opacity:.25}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- 0. NAV -->
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span><span>Optogenetics · Build project<small>Light &amp; heat replication</small></span></a>
+    <button class="menu-btn" aria-expanded="false" aria-controls="navlinks">Menu</button>
+    <ul class="navlinks" id="navlinks">
+      <li><a href="#why">Intro</a></li>
+      <li><a href="#watch" id="navWatch">Watch<span class="navsoon" id="navSoon">Soon</span></a></li>
+      <li><a href="#model">Model</a></li>
+      <li><a href="#runs">Runs</a></li>
+      <li><a href="#figures">Figures</a></li>
+      <li><a href="#exchange">Exchange rate</a></li>
+      <li><a href="#diary">Debug diary</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#limits">Limits</a></li>
+      <li><a href="#learned">Learned</a></li>
+      <li><a href="#sources">Sources</a></li>
+    </ul>
+    <a class="btn small" href="#exchange" data-focus="#powerRange">Try the lab</a>
+  </div>
+</header>
+
+<main id="main">
+<!-- 1. HERO -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill dark">Build project · Replication study</span>
+      <h1>Before Optogenetics Reaches Patients, Someone Has to <em>Check the Heat</em></h1>
+      <p class="sub">Reproducing the light-and-heat model of <i>in vivo</i> optogenetics</p>
+
+      <div class="tiles" role="group" aria-label="Headline result">
+        <div class="tile me" tabindex="0" aria-describedby="tileTip">
+          <div class="num" data-count="2.214" data-dec="3">0.000<span>°C</span></div>
+          <div class="lbl">My reproduction</div>
+        </div>
+        <div class="vs" aria-hidden="true">VS</div>
+        <div class="tile" tabindex="0" aria-describedby="tileTip">
+          <div class="num" data-count="2.2" data-dec="1" data-prefix="~">~0.0<span>°C</span></div>
+          <div class="lbl">Published (Stujenske et al., 2015)</div>
+        </div>
+        <div class="tip" id="tileTip" role="tooltip">They differ by 0.014 °C; the published number is given to one decimal, so that's as precisely as I can claim agreement.</div>
+      </div>
+      <p style="font-size:.82rem;color:#A9CBDA;margin-top:12px">Temperature rise above 37 °C, averaged in 250 µm circles, max over 0–300 µm below the fibre tip, at the end of 60 s of illumination.</p>
+
+      <div class="tldr" style="margin-top:20px">
+        <strong>TL;DR</strong> I reproduced a published model of how light heats brain tissue during optogenetics, to learn what it takes to make someone else's science run. Using the authors' code on free software, I got 2.214 °C where they published about 2.2 °C, and found that routine laser powers are predicted to heat tissue past the level at which light alone starts changing how neurons fire. The biggest thing I learned: as a beginner, fixing the code teaches you as much as the result does.
+      </div>
+      <div class="btnrow">
+        <a class="btn" href="#runs">Run the replication <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 3l7 7-7 7-1.4-1.4L13.2 11H3V9h10.2L8.6 4.4z"/></svg></a>
+        <a class="btn ghost" data-link="PDF_URL" target="_blank" rel="noopener">Read the write-up (PDF)</a>
+        <a class="btn ghost" id="heroWatch" role="link" aria-disabled="true" title="Goes live after recording">Watch the walkthrough <span class="soon">coming soon</span></a>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <svg viewBox="0 0 400 400" role="img" aria-label="Abstract illustration: a glassy, translucent brain seen from above, both hemispheres covered in folds, with an optical fibre entering the right hemisphere and a glowing plume of light spreading from its tip">
+        <defs>
+          <radialGradient id="plumeG" cx="50%" cy="45%" r="55%">
+            <stop offset="0" stop-color="#E9FFF6" stop-opacity="1"/>
+            <stop offset=".18" stop-color="#7BE0AD" stop-opacity=".95"/>
+            <stop offset=".5" stop-color="#2EC4B6" stop-opacity=".45"/>
+            <stop offset="1" stop-color="#4CC9F0" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="hemiG" x1="0" y1="0" x2=".7" y2="1">
+            <stop offset="0" stop-color="#A9ECFA" stop-opacity=".55"/>
+            <stop offset=".4" stop-color="#4CC9F0" stop-opacity=".3"/>
+            <stop offset=".75" stop-color="#2EC4B6" stop-opacity=".26"/>
+            <stop offset="1" stop-color="#0B3C5D" stop-opacity=".6"/>
+          </linearGradient>
+          <radialGradient id="hemiCore" cx="70%" cy="45%" r="70%">
+            <stop offset="0" stop-color="#7BE0AD" stop-opacity=".35"/>
+            <stop offset=".5" stop-color="#2EC4B6" stop-opacity=".12"/>
+            <stop offset="1" stop-color="#0A1F44" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="rimG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#E6FBFF" stop-opacity=".95"/>
+            <stop offset=".5" stop-color="#7BE0AD" stop-opacity=".6"/>
+            <stop offset="1" stop-color="#4CC9F0" stop-opacity=".35"/>
+          </linearGradient>
+          <linearGradient id="fibreG" gradientUnits="userSpaceOnUse" x1="326" y1="24" x2="242" y2="194">
+            <stop offset="0" stop-color="#fff" stop-opacity=".25"/>
+            <stop offset="1" stop-color="#E9FFF6" stop-opacity="1"/>
+          </linearGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
+          <filter id="glowF" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+          <!-- left hemisphere; the right one is its mirror image -->
+          <path id="hemi" d="M196,60 C168,54 132,64 110,94 C88,124 80,164 80,206 C80,254 92,300 120,328 C142,350 172,356 191,350 C196,348 197,342 197,334 C195,300 199,268 196,234 C193,200 199,168 196,134 C194,104 199,82 198,68 C198,63 197,60 196,60 Z"/>
+          <clipPath id="clipL"><use href="#hemi"/></clipPath>
+          <clipPath id="clipR"><use href="#hemi" transform="matrix(-1 0 0 1 400 0)"/></clipPath>
+          <g id="gyri" fill="none" stroke-linecap="round">
+            <path d="M194,176 C180,180 172,170 160,182 C148,194 136,186 124,198 C114,208 102,202 90,214" stroke-width="2.2"/>
+            <path d="M190,78 C178,86 186,98 174,104 C162,110 170,124 158,128"/>
+            <path d="M160,70 C150,82 160,92 148,98 C136,104 142,118 130,122"/>
+            <path d="M128,80 C120,92 130,102 118,110 C106,118 114,130 102,136"/>
+            <path d="M186,112 C176,120 186,132 176,140 C166,148 176,160 166,166"/>
+            <path d="M150,132 C140,140 150,152 140,158 C130,164 138,176 126,180"/>
+            <path d="M112,146 C104,156 114,164 104,172 C96,178 100,190 90,194"/>
+            <path d="M194,144 C186,150 192,160 184,166"/>
+            <path d="M140,110 C134,118 140,126 134,132"/>
+            <path d="M120,92 C112,100 104,96 98,106"/>
+            <path d="M192,162 C178,166 170,156 156,168 C144,178 132,170 120,182 C110,192 98,186 86,196"/>
+            <path d="M194,192 C182,196 172,188 160,198 C148,208 136,202 126,214 C116,222 104,218 92,230"/>
+            <path d="M190,214 C178,222 186,234 174,240 C162,246 170,258 158,262"/>
+            <path d="M160,222 C150,230 158,242 146,248 C134,254 140,266 128,270"/>
+            <path d="M126,236 C116,244 124,256 112,262 C102,268 106,280 96,284"/>
+            <path d="M188,250 C176,258 184,270 172,276 C160,282 168,294 156,298"/>
+            <path d="M150,280 C140,288 148,300 136,306 C126,312 130,322 120,324"/>
+            <path d="M190,290 C180,298 188,310 176,316 C166,322 172,334 162,338"/>
+            <path d="M110,298 C104,306 112,314 104,320"/>
+            <path d="M140,322 C134,330 142,336 136,342"/>
+            <path d="M178,228 C172,234 176,242 170,246"/>
+            <path d="M100,250 C94,258 100,266 92,270"/>
+            <path d="M168,88 C162,94 166,100 160,106"/>
+            <path d="M104,212 C98,220 104,226 96,232"/>
+            <path d="M166,300 C160,306 164,312 158,316"/>
+            <path d="M132,140 C126,146 130,152 124,156"/>
+          </g>
+        </defs>
+        <circle cx="200" cy="200" r="182" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.08)"/>
+        <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(76,201,240,.06)"/>
+
+        <!-- outer glow -->
+        <g filter="url(#glowF)" fill="none" stroke="#4CC9F0" stroke-opacity=".35" stroke-width="10">
+          <use href="#hemi"/><use href="#hemi" transform="matrix(-1 0 0 1 400 0)"/>
+        </g>
+
+        <!-- left hemisphere -->
+        <use href="#hemi" fill="url(#hemiG)"/>
+        <g clip-path="url(#clipL)">
+          <use href="#hemi" fill="url(#hemiCore)" transform="matrix(-1 0 0 1 400 0)" opacity=".6"/>
+          <use href="#gyri" stroke="rgba(123,224,255,.35)" stroke-width="3" filter="url(#soft)"/>
+          <use href="#gyri" stroke="rgba(190,244,255,.5)" stroke-width="1.6"/>
+          <use href="#gyri" transform="translate(.9,-1)" stroke="rgba(240,255,250,.8)" stroke-width="1"/>
+          <g id="bdL"></g>
+          <ellipse cx="140" cy="108" rx="44" ry="24" fill="#fff" opacity=".16" transform="rotate(-28 140 108)" filter="url(#blur)"/>
+        </g>
+        <use href="#hemi" fill="none" stroke="url(#rimG)" stroke-width="1.6"/>
+
+        <!-- right hemisphere (mirrored, nudged so the folds are not perfectly symmetric) -->
+        <g transform="matrix(-1 0 0 1 400 0)">
+          <use href="#hemi" fill="url(#hemiG)"/>
+        </g>
+        <g clip-path="url(#clipR)">
+          <g transform="matrix(-1 0 0 1 400 0)">
+            <use href="#hemi" fill="url(#hemiCore)"/>
+            <g transform="translate(-3,9)">
+              <use href="#gyri" stroke="rgba(123,224,255,.35)" stroke-width="3" filter="url(#soft)"/>
+              <use href="#gyri" stroke="rgba(190,244,255,.5)" stroke-width="1.6"/>
+              <use href="#gyri" transform="translate(-.9,-1)" stroke="rgba(240,255,250,.8)" stroke-width="1"/>
+            </g>
+          </g>
+          <g id="bdR"></g>
+          <ellipse cx="262" cy="104" rx="40" ry="20" fill="#fff" opacity=".12" transform="rotate(26 262 104)" filter="url(#blur)"/>
+          <!-- light from the fibre spilling across the tissue -->
+          <ellipse cx="242" cy="198" rx="100" ry="96" fill="url(#plumeG)" opacity=".35"/>
+        </g>
+        <use href="#hemi" transform="matrix(-1 0 0 1 400 0)" fill="none" stroke="url(#rimG)" stroke-width="1.6"/>
+
+        <!-- longitudinal fissure -->
+        <path d="M200,64 C198,120 202,180 199,240 C197,290 201,320 200,344" fill="none" stroke="rgba(6,24,52,.55)" stroke-width="2.5"/>
+
+        <!-- tiny glowing nodes -->
+        <g fill="#CFF6EE" aria-hidden="true">
+          <circle cx="158" cy="128" r="1.6" opacity=".8"/><circle cx="276" cy="140" r="1.4" opacity=".7"/>
+          <circle cx="126" cy="180" r="1.2" opacity=".6"/><circle cx="300" cy="262" r="1.5" opacity=".7"/>
+          <circle cx="146" cy="248" r="1.3" opacity=".6"/><circle cx="252" cy="104" r="1.4" opacity=".8"/>
+          <circle cx="120" cy="324" r="1.2" opacity=".6"/><circle cx="314" cy="198" r="1.3" opacity=".7"/>
+        </g>
+
+        <g aria-hidden="true">
+          <circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#4CC9F0" stroke-width="1"/>
+          <circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#7BE0AD" stroke-width="1"/>
+          <circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#4CC9F0" stroke-width="1"/>
+          <circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#7BE0AD" stroke-width="1"/>
+        </g>
+        <ellipse class="plume" cx="242" cy="202" rx="62" ry="58" fill="url(#plumeG)" filter="url(#blur)"/>
+        <ellipse class="plume" cx="242" cy="198" rx="17" ry="17" fill="#F0FFF8" opacity=".9" filter="url(#blur)"/>
+        <!-- fibre, angled in from above -->
+        <line x1="326" y1="24" x2="242" y2="194" stroke="url(#fibreG)" stroke-width="7" stroke-linecap="round"/>
+        <rect x="318" y="8" width="16" height="32" rx="4" transform="rotate(26.3 326 24)" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.4)"/>
+        <ellipse cx="242" cy="196" rx="9" ry="5" fill="none" stroke="rgba(233,255,246,.8)" stroke-width="1.2"/>
+        <text x="306" y="30" text-anchor="end" fill="#BFE0EC" font-size="11" font-family="Nunito Sans">fibre · 532 nm</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 2. WHY -->
+<section id="why">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Introduction to my project</span><h2>Hope moved faster than evidence, <em>and patients paid the cost.</em></h2></div>
+      <p class="lede">Section 1 of the write-up in four parts: a controversial history, why that tension is back, my hypothesis, and why I chose to check the heat.</p>
+    </div>
+    <div class="bento">
+      <article class="card span-6 intro-card reveal">
+        <span class="k">1 · A controversial history</span>
+        <h3>The lobotomy, 1936 to 1953</h3>
+        <div class="stat-row" aria-label="Key figures">
+          <span class="pill blue">1936: introduced</span><span class="pill blue">1949: Nobel Prize</span><span class="pill blue">~10,000 US operations by Aug 1949</span><span class="pill blue">1953: 0.8%–2.5% mortality</span>
+        </div>
+        <p>Experiments that inform psychiatric treatments have a controversial history, and where to draw the ethical limits of invasive brain interventions has never been easy. The lobotomy was introduced by António Egas Moniz in 1936 and, after two small series of 20 and 18 patients, he called it a simple operation that was always safe. He received the Nobel Prize in 1949. By August of that year, about 10,000 operations had been performed in the United States, negative effects on personality had been reported since the end of the 1930s, and a later conference in 1953 reported mortality between 0.8% and 2.5% <a class="cite" href="#ref-7">(Jansson, 1998)</a>.</p>
+        <p class="emph">At the time, there were no effective alternatives for schizophrenia and other psychoses <a class="cite" href="#ref-7">(Jansson, 1998)</a>, so hope moved faster than evidence, and patients paid the cost.</p>
+      </article>
+      <article class="card span-6 intro-card reveal">
+        <span class="k">2 · That tension is back</span>
+        <h3>A revival without drug-trial standards</h3>
+        <p>That tension is back. Psychiatric neurosurgery has been experiencing a revival since the late 1990s, and the need is real, since up to a third of patients with major depressive disorder do not respond to treatment. Yet most studies in the field do not meet the standards expected in drug research: they are rarely sham-controlled or double-blind, and few have enough statistical power <a class="cite" href="#ref-8">(Müller et al., 2022)</a>.</p>
+      </article>
+      <article class="card span-6 intro-card reveal">
+        <span class="k">3 · Optogenetics and my hypothesis</span>
+        <h3>The parallel is in the process</h3>
+        <p>Optogenetics is a recently developed technology with potential for brain exploration and modulation that could inform innovative psychiatric treatments, so the question of how its ethical limits will be set becomes more urgent. <span class="emph">I am not comparing it to lobotomy; the parallel is in the process, not the technique.</span> My hypothesis is that addressing the ethical hurdles of neuronal optogenetics trials in parallel with the scientific ones, as findings move from rodents to humans, makes it more likely that these trials will inform better psychiatric treatments without trading efficacy for patients' safety and well-being.</p>
+      </article>
+      <article class="card span-6 intro-card reveal">
+        <span class="k">4 · Why check the heat</span>
+        <h3>Where science and safety meet</h3>
+        <p>To produce data on what neuronal optogenetic experiments currently require, I chose a bottleneck where the scientific and the safety question meet: how light spreads and heats brain tissue. In <a data-link="ARTICLE1_URL" target="_blank" rel="noopener">my previous article</a> I argued that optogenetics is still experimental in the design of psychiatric treatments. Since nearly everything we believe about what it can do in psychiatry rests on rodent experiments, the field is now discussing how to carry those findings into people. That makes the quality of the rodent evidence a question about patients, not only about mice.</p>
+        <p>One assumption usually underpins that evidence: that light only affects the neurons engineered to respond to it (that is, the neurons that express the <span class="def" tabindex="0" title="A light-sensitive protein, genetically added to chosen neurons so that light can switch them on or off.">opsin</span>). If that assumption is imperfect, some portion of the published literature contains an effect that nobody intended to produce and nobody controlled for. <span class="emph">I chose to replicate a model that quantifies exactly this, since it turns an assumption I could only assert into numbers I can calculate. It does not test my ethics hypothesis directly; that is a next step. What it shows is how much a technical detail can matter for patients.</span></p>
+        <div class="btnrow" style="margin-top:.4rem"><a class="btn small outline" data-link="ARTICLE1_URL" target="_blank" rel="noopener">Read Project 1 on Medium</a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 2b. WATCH (Loom) -->
+<section id="watch">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Watch</span><h2>Watch the 3-minute <em>walkthrough.</em></h2></div>
+      <p class="lede" id="watchLede">A short video tour of the project, in six chapters.</p>
+    </div>
+    <div class="watch-grid">
+      <div id="posterWrap"></div>
+      <div class="watch-side">
+        <div class="btnrow" style="margin-top:0">
+          <a class="btn ghost" id="loomBtn" role="link" aria-disabled="true" title="Goes live after recording">Watch on Loom</a>
+          <a class="btn" href="#runs">Meanwhile, try the sliders</a>
+        </div>
+        <h3 style="color:#fff;margin:22px 0 0;font-size:1rem">Chapters</h3>
+        <div class="chapters" id="chapters" role="group" aria-label="Video chapters"></div>
+        <details class="transcript" id="transcript"><summary>Transcript</summary><p>Added with the video.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. HOW THE MODEL WORKS -->
+<section id="model" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">How the model works</span><h2>From a fibre tip to a temperature, <em>in three moves.</em></h2></div>
+      <p class="lede">The authors' code (Stujenske, Spellman &amp; Gordon, 2015) chains two simulations and one measurement. Click or hover each step.</p>
+    </div>
+
+    <div class="stepper reveal">
+      <div class="steptabs" role="tablist" aria-label="Model steps">
+        <button class="steptab" role="tab" id="mt-0" aria-controls="mp" aria-selected="true" tabindex="0"><span class="n">1</span><span><b>MonteCarloLight</b><small>Where does the light go?</small></span></button>
+        <button class="steptab" role="tab" id="mt-1" aria-controls="mp" aria-selected="false" tabindex="-1"><span class="n">2</span><span><b>HeatDiffusionLight</b><small>How hot does it get?</small></span></button>
+        <button class="steptab" role="tab" id="mt-2" aria-controls="mp" aria-selected="false" tabindex="-1"><span class="n">3</span><span><b>Averaging</b><small>Which number to report?</small></span></button>
+      </div>
+      <div class="card steppanel" role="tabpanel" id="mp" aria-labelledby="mt-0" aria-live="polite">
+        <div id="mpText"></div>
+        <div class="viz"><canvas id="scatter" aria-hidden="true"></canvas><span class="tag">Illustration, not model output</span></div>
+      </div>
+    </div>
+
+    <div class="bento" style="margin-top:22px">
+      <div class="card span-6 mdesc reveal">
+        <span class="eyebrow">What I replicated</span>
+        <p>The original work is Stujenske JM, Spellman T &amp; Gordon JA (2015), "Modeling the Spatiotemporal Dynamics of Light and Heat Propagation for In Vivo Optogenetics", <em>Cell Reports</em> 12:525-534, doi:10.1016/j.celrep.2015.06.036. The authors released their code publicly at <a data-link="GITHUB_ORIGINAL_REPO" target="_blank" rel="noopener">github.com/jmstujenske/Spatiotemporal-Dynamics-Fiber-Optic</a>.</p>
+        <p>The authors showed that high-intensity light delivered through an optical fibre raises the firing rate of neurons even when no opsin (light-sensitive protein) is present, and built a model that predicts how far light travels through brain tissue and how much that tissue heats as a result. The model was also validated against temperature measurements made in living animals through in vivo experiments.</p>
+        <p style="margin:0">My goal was to reproduce their predicted temperature rise for a standard experimental configuration, and to understand how the model turns a laser power into a temperature.</p>
+      </div>
+      <div class="card span-6 mdesc reveal">
+        <span class="eyebrow">Materials</span>
+        <ul style="margin:.2rem 0 1rem;padding-left:1.1em">
+          <li>Source code: <a data-link="GITHUB_ORIGINAL_REPO" target="_blank" rel="noopener">github.com/jmstujenske/Spatiotemporal-Dynamics-Fiber-Optic</a> (six .m files)</li>
+          <li>Software: GNU Octave 11.3.0, a free open-source alternative to MATLAB</li>
+          <li>Reference papers: Stujenske et al. (2015) and Owen et al. (2019)</li>
+        </ul>
+        <span class="eyebrow">Adaptations</span>
+        <p>All six of the authors' .m files were left unmodified. Everything I added sits alongside their code rather than inside it, which is what allows me to say I ran their published model rather than a variant of it. Three additions were necessary:</p>
+        <ol style="margin:0 0 .8rem;padding-left:1.2em">
+          <li><b>A local <code>nansum.m</code>.</b> The authors' code calls a function that ships with MATLAB's paid Statistics Toolbox. Because Octave searches the current folder before installed packages, placing my own implementation beside their files made every call resolve to mine, without editing a single line of theirs.</li>
+          <li><b>My own driver script.</b> The authors supply a nineteen-line example script that calls their functions with chosen settings. I replaced it with an equivalent script of my own, which runs the same functions with the same arguments, reports progress at each stage, and saves its results.</li>
+          <li><b>Plain plotting commands in place of their plotting function.</b> Their <code>LightHeatPlotter</code> could not run (see below), so I plotted the same data with Octave's basic <code>imagesc</code> command.</li>
+        </ol>
+        <p style="margin:0">A fourth adaptation applies to interpretation rather than code: I subtract 37 °C from the temperature output, for the reason explained in the second finding below.</p>
+      </div>
+      <div class="card span-12 reveal">
+        <span class="eyebrow">Two findings from auditing the code before running it</span>
+        <div class="audit">
+          <div>
+            <h4>1. Two undeclared paid-software dependencies.</h4>
+            <p style="margin:0 0 .6rem"><code>HeatDiffusionLight.m</code> calls <code>nansum</code> at line 164, which belongs to MATLAB's Statistics Toolbox. <code>LightHeatPlotter.m</code> calls <code>makecform</code> and <code>applycform</code> at lines 551-552, which belong to MATLAB's Image Processing Toolbox. I could not have found these requirements before since they are not mentioned in the paper or in the repository's README.</p>
+            <p style="margin:0">While the scientific calculations reproduce on free software, the figure styling does not.</p>
+          </div>
+          <div>
+            <h4>2. The documentation contradicts the code about baseline temperature.</h4>
+            <p style="margin:0 0 .6rem"><code>HeatDiffusionLight.m</code> documents its output as temperature change relative to baseline, stating that zero indicates no change. However, the code does something different: line 83 sets a baseline of <code>Tinit = 37</code>, line 105 fills the entire tissue block with that value, and line 166 stores the result without subtracting the baseline temperature. The output is therefore absolute temperature.</p>
+            <p style="margin:0">Two pieces of evidence confirm this reading. The Cartesian version of the same solver, <code>HeatDiffusionLightCartesian.m</code>, does subtract the baseline at line 175, so the two solvers in one repository disagree with the documentation they share. And the authors' own example script sets its colour scale to <code>caxis([0 4.2])</code>, a range that only makes sense for a temperature change, not for an absolute temperature above 37 °C.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card span-7 reveal">
+        <span class="eyebrow">Variable I changed</span>
+        <div class="twopart">
+          <div><b class="k">Part 1 · first full run</b><b>In the first full run, only the photon count:</b> from <span data-bind="packetsLow"></span> in the test runs to <span data-bind="packetsHigh"></span> in the final run. Every other setting was taken from the authors' own example and held fixed: <span id="settingsList"></span>.</div>
+          <div><b class="k">Part 2 · heat-only re-run</b><b>In the re-run,</b> the times at which the spatial field was saved changed from 6 s to 1 s and 60 s.</div>
+        </div>
+      </div>
+      <div class="card span-5 reveal">
+        <span class="eyebrow">What I measured, with units</span>
+        <ul id="measuredList" style="margin:.4rem 0 0;padding-left:1.1em"></ul>
+      </div>
+    </div>
+
+    <details class="protocol reveal">
+      <summary>Protocol, step by step (8 steps)</summary>
+      <ol>
+        <li>Download the repository and open the <code>Scripts</code> folder.</li>
+        <li>Place <code>nansum.m</code> beside the authors' files, so Octave resolves the missing function locally.</li>
+        <li>Run the driver script at a deliberately small photon count to confirm every stage executes.</li>
+        <li>Change only the photon count to the published value and re-run.</li>
+        <li>Save the simulation output immediately, before any plotting.</li>
+        <li>Subtract 37 °C from the temperature output, then plot.</li>
+        <li>Extract the reported value: the maximum, across depths 0–300 µm below the fibre tip, of the temperature averaged in circles of 250 µm radius, at the moment illumination ends.</li>
+        <li>Re-run the heat solver alone, reusing the saved light simulation, with spatial fields saved at 1 s and 60 s.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<!-- 4. RUN EXPLORER -->
+<section id="runs">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Run explorer</span><h2>Three runs and a re-run, <em>one variable at a time.</em></h2></div>
+      <p class="lede"><strong>Variable I changed:</strong> photon count only, from <span data-bind="packetsLow"></span> in the test runs to <span data-bind="packetsHigh"></span> in the final run; then, in the heat-only re-run, the save times (6 s to 1 s and 60 s).</p>
+    </div>
+
+    <div class="bento reveal">
+      <div class="card span-7">
+        <div class="seg" role="radiogroup" aria-label="Choose a run" id="runSeg"></div>
+        <div class="runcard" id="runCard" aria-live="polite"></div>
+      </div>
+      <div class="card span-5">
+        <h3>Hottest point, read at 6 s <small style="font-weight:400;color:var(--muted)">(°C above 37 °C)</small></h3>
+        <div class="bars" id="barsRise"></div>
+        <h3 style="margin-top:22px">Peak fractional transport <small style="font-weight:400;color:var(--muted)">(mm⁻² per mW)</small></h3>
+        <div class="bars" id="barsTransport"></div>
+        <p class="figcap">Bars start at zero, so the runs look almost identical, because they are. The hottest-point value wobbles slightly between photon counts. The heat-only re-run reused Run 3's light simulation, so it has no transport value of its own.</p>
+      </div>
+      <div class="card span-12">
+        <span class="eyebrow">Run 3 · three ways to read the heat</span>
+        <h3 style="margin:.2rem 0 .3rem">One light simulation, three different numbers. <em style="font-family:var(--serif);font-weight:400">Never mix them.</em></h3>
+        <p style="margin:0;color:var(--muted)">Each bar is a different quantity, and each is compared only with the matching published value (dark tick).</p>
+        <div class="reads" id="reads"></div>
+      </div>
+      <div class="card span-12">
+        <h3>All runs</h3>
+        <div class="tblwrap" tabindex="0" role="region" aria-label="Runs table, scrolls sideways on small screens">
+          <table class="runtbl" id="runTable">
+            <thead><tr><th scope="col">Run</th><th scope="col">Script</th><th scope="col">Packet count</th><th scope="col">Peak fractional transport</th><th scope="col">Power</th><th scope="col">Illumination (timing)</th><th scope="col">Hottest point, read at 6 s</th><th scope="col">Plateau rise, patch average (at 60 s)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="footnote">Footnote: a fourth (reduced-size) run was made and not tabulated.</p>
+        <p class="note blue" style="margin:14px 0 0">The hottest-point values above were recorded 6 seconds into the illumination, because the authors' example script saves the spatial temperature field at that moment and I inherited that setting. A later run of the heat solver alone, reusing the same light simulation, gives a hottest-point rise of <b><span data-heat="hot60"></span> °C</b> at 60 seconds.</p>
+      </div>
+      <div class="card span-12">
+        <div class="bento" style="gap:18px">
+          <div class="span-8">
+            <h3>Constants, applying to all three runs</h3>
+            <p>Interpolated at 532 nm. These three values were identical across every run, because they are a table lookup rather than a simulated quantity. They did not change, confirming that only the desired variables differed between runs.</p>
+            <div class="consts" id="consts"></div>
+          </div>
+          <div class="span-4" style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+            <button class="btn outline" data-lightbox="assets/table_runs.png" data-caption="The runs table from the write-up (its &quot;Peak temperature rise&quot; column is the hottest point, read at 6 s).">View original table</button>
+            <a class="btn dark" href="#figures">Compare with the paper's figures →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. FIGURE LAB -->
+<section id="figures" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Figure lab</span><h2>Why my figures didn't look like theirs, <em>at first.</em></h2></div>
+      <p class="lede">The model's raw output looked nothing like the published panels. Nothing was wrong. Three stacked differences in <em>display</em> explain it. Peel them away one at a time.</p>
+    </div>
+
+    <div class="peel reveal">
+      <div>
+        <div class="peelsteps" id="peelSteps">
+          <button class="peelstep" aria-pressed="false" data-peel="mirror"><span class="sw" aria-hidden="true"></span><span><b>Step 1 · Half the picture</b><small>The model works in cylindrical coordinates: it returns distance outward from the fibre axis (zero or more, never negative) and assumes conditions are identical all the way round. The paper's two-sided figures are that single radius mirrored into a cross-section.</small></span></button>
+          <button class="peelstep" aria-pressed="false" data-peel="crop"><span class="sw" aria-hidden="true"></span><span><b>Step 2 · Zoom in</b><small>My simulation spans 10 mm of depth and 6 mm of radius. The paper crops to the couple of millimetres around the fibre tip where anything happens.</small></span></button>
+          <button class="peelstep" aria-pressed="false" data-peel="hue"><span class="sw" aria-hidden="true"></span><span><b>Step 3 · The colours stay different</b><small>The authors' plotting function tints each panel with the hue of the light (green for 532 nm), but it needs a paid MATLAB toolbox, so mine are in an orange-red scale. Nothing is recoloured here: this difference is real.</small><span class="pill blue">Not fixable on free software</span></span></button>
+        </div>
+        <div class="callout" style="margin-top:14px" role="note"><span class="ic" aria-hidden="true">✓</span><span><strong>Key point: none of these adjustments touched the data.</strong> Both versions are drawn from the same simulation output, and no value was recalculated between them. Only the window and the mirroring changed.</span></div>
+      </div>
+      <div class="schem">
+        <svg id="peelSvg" viewBox="0 0 400 360" role="img" aria-labelledby="peelSvgT"><title id="peelSvgT">Schematic of the plotting window</title></svg>
+        <div class="hue" id="hueBox" aria-live="polite">
+          <div style="background:linear-gradient(90deg,#000,#8B1A00,#E0451B,#F7B32B,#FFF7C2);color:#fff;text-shadow:0 1px 2px #000">My scale: orange-red (free Octave)</div>
+          <div style="background:linear-gradient(90deg,#000,#0B3D1A,#1E8C3A,#5BE07A,#E9FFE9);color:#fff;text-shadow:0 1px 2px #000">Paper: tinted green for 532 nm (paid toolbox)</div>
+        </div>
+        <p class="cap" id="peelCap" aria-live="polite">Schematic only, not model output.</p>
+      </div>
+    </div>
+
+    <!-- grid -->
+    <div class="figgrid reveal" role="tablist" aria-label="Figure comparison rows. Use arrow keys to move between rows." aria-orientation="vertical" id="figGrid">
+      <div class="fighead" aria-hidden="true"><div></div><div>My figure, as the model returned it</div><div>My figure, redrawn as the paper displays it</div><div>The paper</div></div>
+    </div>
+    <div class="focus" id="figFocus" role="tabpanel" aria-live="polite"></div>
+
+    <div class="card reveal" style="margin-top:28px">
+      <span class="eyebrow">Mini-challenge</span>
+      <h3>Spot the difference</h3>
+      <p>Here is the paper's light-spread panel and two versions of mine. Which of mine has been <strong>mirrored and cropped</strong>?</p>
+      <div class="spot" id="spot"></div>
+      <p class="feedback" id="spotFb" aria-live="polite"></p>
+      <div class="btnrow"><a class="btn dark" href="#exchange">Now try the exchange rate lab →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. EXCHANGE RATE LAB -->
+<section id="exchange">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Exchange rate lab</span><h2>Turning one result into <em>a rate.</em></h2></div>
+      <p class="lede">Having shown that my reproduction returns the authors' own published value, I used the same simulation to ask something their paper did not address: <b>how do the light powers commonly used in optogenetic experiments compare with the temperatures at which light alone has been shown to change neural firing?</b></p>
+    </div>
+
+    <div class="scrolly">
+      <div id="ssteps">
+        <button class="sstep on" data-s="0"><span class="pill">Step 1</span><h3>The result</h3><p>The conditions are inherited from the run compared above: 532 nm, a 62 µm core, 0.22 NA fibre, 10 mW, 60 seconds of continuous illumination. Patch average <b>2.214 °C</b>; hottest point <b>4.067 °C</b>.</p></button>
+        <button class="sstep" data-s="1"><span class="pill">Step 2</span><h3>The model is proportional</h3><p>Because the model multiplies absorbed light directly by power, and every term that moves heat around is proportional, turning the light raises the whole picture by the same factor. <b>It is worth noting that this holds because the model treats blood perfusion and thermal conductivity as constant</b>, and a model with temperature-dependent tissue properties would not scale this way.</p></button>
+        <button class="sstep" data-s="2"><span class="pill">Step 3</span><h3>Two rates</h3><p>One run therefore gives two conversion rates: <b>0.221 °C/mW</b> (patch average) and <b>0.407 °C/mW</b> (hottest point). <b>I use the patch average as the primary figure,</b> since the hottest point depends partly on how finely the model divides the tissue, which is a setting I chose rather than a property of the brain. That is why I report it as a worst case rather than as the main component.</p></button>
+        <button class="sstep" data-s="3"><span class="pill">Step 4</span><h3>Convert either way</h3><p>Multiply by power to go forward (power → heat). Divide a temperature by the rate to go backward (heat → power).</p></button>
+      </div>
+      <div class="sticky"><div class="eqcard" id="eqcard" aria-live="polite"></div></div>
+    </div>
+
+    <div class="card ratecard reveal" style="margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">One run therefore gives two conversion rates</h3>
+        <button class="btn small outline" data-lightbox="assets/table_rates.png" data-caption="The two conversion rates, as tabulated in the write-up.">View original table</button>
+      </div>
+      <div class="tblwrap" style="margin-top:0"><table><thead><tr><th scope="col">Quantity</th><th scope="col">Rate</th><th scope="col">What it represents</th></tr></thead><tbody id="rateRows"></tbody></table></div>
+    </div>
+
+    <div class="calc">
+      <div class="card">
+        <span class="pill">Forward · power → heat</span>
+        <h3 style="margin-top:10px">If a lab sets the laser to this power, how much does the tissue heat after 60 s of continuous light?</h3>
+        <label for="powerRange" class="sr-only">Optical power, logarithmic scale from 0.1 to 30 milliwatts</label>
+        <input type="range" id="powerRange" min="0" max="1000" step="1">
+        <div class="rangeLbl" aria-hidden="true"><span>0.1 mW</span><span>1 mW</span><span>10 mW</span><span>30 mW</span></div>
+        <div class="chips" role="group" aria-label="Quick-pick powers" id="powerChips"></div>
+        <label class="switch"><input type="checkbox" id="hotToggle"> Also show the hottest point (worst case)</label>
+        <div class="readout">
+          <div class="metric"><div class="k">Power</div><div class="v" id="pOut">–</div></div>
+          <div class="metric"><div class="k">Patch average</div><div class="v" id="tOut">–</div></div>
+          <div class="metric" id="hotMetric" hidden><div class="k">Hottest point</div><div class="v" id="hOut">–</div></div>
+          <div class="metric"><div class="k">Against the 0.2–2 °C range Owen report</div><div class="v verdict" id="vOut" style="font-size:1.35rem">–</div></div>
+        </div>
+        <span id="srcOut" aria-live="polite"></span>
+        <table class="mini" id="t3"><caption class="sr-only">Patch average at each routine power against Owen's range</caption><thead><tr><th>Power</th><th>Patch average</th><th>Against the 0.2–2 °C range Owen report</th></tr></thead><tbody></tbody></table>
+        <div class="btnrow"><button class="btn small outline" data-lightbox="assets/table_power_vs_owen.png" data-caption="My model at 60 seconds of continuous illumination: patch average at each power against the 0.2–2 °C range Owen et al. report.">View original table</button></div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:26px 0">
+
+        <span class="pill blue">Backward · heat → power</span>
+        <h3 style="margin-top:10px">At what power does the tissue reach a given temperature rise?</h3>
+        <div class="toggle" role="radiogroup" aria-label="Exposure duration" id="durToggle">
+          <button role="radio" aria-checked="true" data-d="sustained" tabindex="0">Sustained (60 s)</button>
+          <button role="radio" aria-checked="false" data-d="s1" tabindex="-1">1 s</button>
+        </div>
+        <label for="tempIn" style="display:block;font-size:.9rem;font-weight:600">Target temperature rise (°C)</label>
+        <input id="tempIn" type="number" min="0.01" max="20" step="0.01" value="0.1" style="display:block;margin-top:6px;width:160px;padding:.6em .8em;border-radius:10px;border:1.5px solid var(--line);font:600 1rem var(--sans)">
+        <div class="chips" role="group" aria-label="Owen's threshold"><button class="chip" id="onsetChip" aria-pressed="true">0.1 °C · Owen's threshold</button></div>
+        <div class="readout"><div class="metric"><div class="k">Power needed (patch average)</div><div class="v" id="pmaxOut">–</div></div></div>
+        <span id="bsrcOut" aria-live="polite"></span>
+        <table class="mini" id="t4"><caption class="sr-only">Threshold crossing at matched duration</caption><thead><tr><th>Exposure</th><th>The 0.1 °C level is reached at</th></tr></thead><tbody></tbody></table>
+        <p class="figcap" style="margin-top:10px">The threshold crossing, stated at matched duration: the 0.1 °C level is reached at <b>0.79 mW</b> for a one-second exposure, and at <b>0.45 mW</b> once the tissue has settled. Both sit below the lowest power in routine use.</p>
+      </div>
+
+      <aside class="caveat" aria-labelledby="cavH">
+        <h3 id="cavH"><span aria-hidden="true">⚠</span> Read this before you conclude anything</h3>
+        <ul>
+          <li><b>Model prediction, not a measurement.</b> Every number in this lab comes from a simulation. A model is not a measurement.</li>
+          <li><b>Patch average first, hottest point as a worst case.</b> The patch average is the quantity comparable to a physical probe measurement and the one I treat as my main result. The hottest point is roughly 1.8 times higher throughout.</li>
+          <li><b>Comparable in magnitude only.</b> These values are comparable in magnitude only; the differences in duration, fibre diameter, measurement location and metric are set out below.</li>
+          <li><b>One geometry only.</b> One wavelength, one fibre diameter, one duration, no pulsing.</li>
+        </ul>
+        <div class="note blue" style="margin-top:14px;font-size:.88rem">I cannot yet claim that any specific published experiment heated its tissue by a specific amount.</div>
+      </aside>
+    </div>
+
+    <div class="card reveal" style="margin-top:18px">
+      <span class="eyebrow">Why my numbers and Owen's are not directly comparable</span>
+      <h3 style="margin:.3rem 0 0">Four key differences stack and push my values above theirs.</h3>
+      <div class="nc" id="ncCards"></div>
+      <div class="nc-close">
+        <h4 style="margin:0 0 .4rem">What the comparison actually shows</h4>
+        <p>The comparison I can make with Owen's paper is the one where both sources describe the same kind of exposure. Owen states that long periods of continuous light "cause significant heating even at modest powers (3–5 mW)", and that commonly-used protocols at 3–30 mW produce rises of 0.2–2 °C.</p>
+        <p class="note" style="margin:0">At the lower end of routine powers my prediction falls inside the range they report, whereas at the upper end it predicts more heating than they observed — partly explained by the narrower fibre, and partly a genuine divergence I cannot resolve.</p>
+      </div>
+    </div>
+
+    <div class="fig4wrap reveal">
+      <h3 style="padding:4px 6px 0">Predicted heating against optical power <small style="font-weight:400;color:var(--muted)">(532 nm, 62 µm fibre, 60 s)</small></h3>
+      <p class="figcap" style="padding:0 6px">Drag the marker, or focus it and use arrow keys. It stays in sync with the forward calculator. Both axes are logarithmic: each step is ten times the last.</p>
+      <svg id="fig4" viewBox="0 0 680 420" role="group" aria-label="Log-log chart of predicted temperature rise against optical power, with the patch average as a solid line and the hottest point as a dashed line"></svg>
+      <div class="legend"><span><i class="lg-band"></i>Owen: 0.2–2 °C</span><span><i class="lg-line"></i>Model: patch average</span><span><i class="lg-dash"></i>Model: hottest point</span><span><i class="lg-dot"></i>Owen: 0.1 °C onset</span></div>
+      <p style="padding:0 6px;margin:.8rem 0 .5rem">The two lines report the same simulation measured two ways. The solid line averages temperature across a quarter-millimetre patch around the fibre, which is the quantity comparable to a physical probe measurement and the one I treat as my main result. The dashed line is the single hottest voxel — roughly 1.8 times higher throughout — shown as a worst case, since a safety limit should be set by the most-affected tissue rather than by the average.</p>
+      <p style="padding:0 6px;margin:0">I show both because the hottest point depends partly on how finely the model divides the tissue, which is not a property of the brain.</p>
+      <div class="btnrow"><button class="btn small outline" data-lightbox="assets/fig4_predicted_heating.png" data-caption="My original figure: predicted heating vs power (532 nm, 62 µm fibre, 60 s), with Owen et al. (2019) thresholds.">View my original figure</button></div>
+    </div>
+
+    <div class="card reveal" style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <h3 style="margin:0">Owen's thresholds <small style="font-weight:400;color:var(--muted)">(Owen, Liu &amp; Kreitzer, 2019)</small></h3>
+        <button class="btn small outline" data-lightbox="assets/table_owen.png" data-caption="Quantities taken from Owen, Liu &amp; Kreitzer (2019), Nature Neuroscience, with their conditions, as listed in the write-up.">View original table</button>
+      </div>
+      <div class="owen" id="owen"></div>
+      <div class="btnrow"><a class="btn" href="#exchange" data-focus="#powerRange">Check your own laser setting</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. DEBUG DIARY -->
+<section id="diary" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Debug diary</span><h2>What went wrong, <em>and how I fixed it.</em></h2></div>
+      <p class="lede">Every time the code refused to do what I expected, fixing it forced me to find out what the model was actually doing. Tap a card to see what I tried and what worked.</p>
+    </div>
+    <div class="chips reveal" role="group" aria-label="Filter diary entries" id="diaryFilters"></div>
+    <div class="diary" id="diaryCards"></div>
+    <div class="callout reveal" style="margin-top:20px" role="note"><span class="ic" aria-hidden="true">!</span><span><strong>Audit before you run.</strong> A line-by-line read found two undeclared paid dependencies (<code>nansum</code> from the Statistics Toolbox; <code>makecform</code>/<code>applycform</code> from the Image Processing Toolbox) and a documentation-vs-code mismatch: <code>HeatDiffusionLight.m</code> is documented as returning a temperature change, but it returns absolute temperature (baseline 37 °C).</span></div>
+    <p class="lesson reveal"><span>The lesson →</span> Save results before plotting them rather than after, and read the published figure legends before generating my own figures.</p>
+  </div>
+</section>
+
+<!-- 8. TEST YOURSELF -->
+<section id="quiz">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Test yourself</span><h2>Predict first, <em>then quiz.</em></h2></div>
+      <p class="lede">Guessing before you look is the fastest way to find out what you actually believe.</p>
+    </div>
+    <div class="game">
+      <div class="card predict reveal">
+        <span class="pill">Predict first</span>
+        <h3 style="margin-top:10px">At 3 mW, the lowest power in routine use, how much does this model predict the tissue warms (patch average, 60 s of continuous light)?</h3>
+        <label for="guess" class="sr-only">Your guess in degrees Celsius</label>
+        <div class="big" id="guessOut">2.50 °C</div>
+        <input type="range" id="guess" min="0" max="5" step="0.05" value="2.5">
+        <div class="rangeLbl" aria-hidden="true"><span>0 °C</span><span>5 °C</span></div>
+        <button class="btn" id="guessBtn" style="margin-top:12px">Lock in my guess</button>
+        <p class="feedback" id="guessFb" aria-live="polite" style="margin-top:12px"></p>
+      </div>
+      <div class="card reveal" id="quizCard"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. LIMITATIONS -->
+<section id="limits" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Limitations</span><h2>What this does <em>not</em> show.</h2></div>
+      <p class="lede">My version is limited in several ways that I could not resolve within this project.</p>
+    </div>
+    <div class="acc reveal" id="limitsAcc"></div>
+    <p class="note blue reveal" style="margin-top:18px"><b>To be more confident, I would need</b> to run the alternative optical dataset and report the spread between them as an uncertainty range, to model pulsed protocols rather than continuous light, and ultimately to compare predictions against temperature measurements made in tissue rather than against another model.</p>
+  </div>
+</section>
+
+<!-- 10. LEARNED + CONCLUSION -->
+<section id="learned" class="editorial">
+  <div class="wrap">
+    <span class="eyebrow">What I learned</span>
+    <h2>Failure was <em>the teacher.</em></h2>
+    <p class="quote">"I expected the errors to be the cost of the project and the result to be the value. It was closer to the opposite."</p>
+    <div class="bento">
+      <div class="span-6">
+        <p><strong style="color:#fff">The most surprising thing was how much of what I understand about this model, I only understand because something broke.</strong> I expected the errors to be the cost of the project and the result to be the value. It was closer to the opposite. Every time the code refused to do what I expected, fixing it required me to find out what the model was actually doing — and that is the only reason I can now explain any of it.</p>
+      </div>
+      <div class="span-6">
+        <p>If I were to do a similar simulation again, I would save results before plotting them rather than after, and read the published figure legends before generating my own figures rather than afterwards. The one habit I would keep is testing every script at reduced size before a long run: because of that, <strong style="color:#fff">a ten-minute test confirmed my edits worked before I committed forty-one minutes to the full run.</strong></p>
+      </div>
+    </div>
+
+    <div id="conclusion" style="margin-top:44px">
+      <span class="eyebrow">Conclusion</span>
+      <h2 style="margin-top:.3rem">The number that matters more <em>came afterwards.</em></h2>
+      <div class="stats">
+        <div class="stat"><div class="n" data-cfg="concl-repro"></div><p>My reproduction, against a published 2.2 °C, using the authors' own code on free software.</p></div>
+        <div class="stat"><div class="n" data-cfg="concl-onset"></div><p>Sustained illumination at which light alone is predicted to reach the level where it begins to change how opsin-free neurons fire.</p></div>
+        <div class="stat"><div class="n" data-cfg="concl-routine"></div><p>The powers in routine use.</p></div>
+      </div>
+      <div class="bento">
+        <div class="span-6">
+          <p>I set out to reproduce a model, and I did: 2.214 °C against a published 2.2 °C, using the authors' own code on free software, from a computer with no laboratory attached.</p>
+          <p style="margin:0">The number that matters more came afterwards. Converting that single result into a rate, the level at which light alone begins to change how opsin-free neurons fire is reached at roughly <strong style="color:#fff">0.45 mW</strong> of sustained illumination — while the powers in routine use run from <strong style="color:#fff">3 to 30 mW</strong>.</p>
+        </div>
+        <div class="span-6">
+          <p style="margin:0">My statement of interest for this Build project was that I wanted to contribute to better psychiatric treatments without overlooking the wellbeing and safety of patients. While I could not test a treatment, it taught me that the questions which decide whether a treatment is safe are often not the dramatic ones. They are questions about whether a control group was really a control, whether a reported number means what its label says, and whether anyone checked. Those questions are answerable with free software and a reasonable amount of patience, and answering them is a prerequisite to putting a fibre into a person's brain.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. NEXT STEPS -->
+<section id="next">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Next steps</span><h2>Where the series <em>goes next.</em></h2></div>
+    </div>
+    <div class="bento reveal">
+      <div class="card span-6">
+        <span class="pill">Literature review</span>
+        <h3 style="margin-top:10px">Can this calculation even be done on published studies?</h3>
+        <p>For my next step I want to conduct a literature review testing whether published psychiatry-relevant rodent optogenetics studies report enough information — power, wavelength, fibre geometry, pulse timing — for this calculation to be performed on them at all. My expectation is that many do not, and that absence is itself measurable.</p>
+      </div>
+      <div class="card span-6">
+        <span class="pill blue">Neuroethics</span>
+        <h3 style="margin-top:10px">Deepening the ethics work</h3>
+        <p>I also plan to deepen my understanding of the ethical questions surrounding this technology, to identify the extent to which they are limiting the field's progress, and to test my hypothesis that establishing adequate ethical foundations early will allow the field to scale along with the benefits of its discoveries.</p>
+      </div>
+      <div class="span-12 btnrow" style="margin-top:0">
+        <a class="btn dark" data-link="LINKEDIN_URL" target="_blank" rel="noopener">Follow the series on LinkedIn</a>
+        <a class="btn outline" data-link="MEDIUM_URL" target="_blank" rel="noopener">Follow on Medium</a>
+        <a class="btn" data-link="SUGGEST_URL" target="_blank" rel="noopener">Suggest a study to test</a>
+        <p style="flex-basis:100%;margin:4px 0 0;font-size:.92rem;color:var(--muted)">Or email your suggestion to <span style="user-select:all;font-weight:700;color:var(--ink)">annasoto.sq@gmail.com</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. TRANSPARENCY -->
+<section id="sources" style="background:#fff">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div><span class="eyebrow">Transparency</span><h2>Files, AI use <em>and sources.</em></h2></div>
+      <p class="lede">The files I added alongside the authors' code are available at <a data-link="SUPPLEMENTARY_URL" target="_blank" rel="noopener">github.com/annasoto-sq/optogenetics-light-heat-reproduction</a>. These are my own additions only. The authors' six .m files are not redistributed here; they should be obtained from the <a data-link="GITHUB_ORIGINAL_REPO" target="_blank" rel="noopener">original repository</a>, which carries its own licence.</p>
+    </div>
+    <div class="files reveal" id="suppFiles"></div>
+
+    <div class="bento reveal" style="margin-top:28px">
+      <div class="card span-6">
+        <h3>AI use statement</h3>
+        <p>Throughout this project I used the AI tool Claude Science for the parts requiring programming proficiency and computational analysis. Specifically, it audited the published code for undeclared dependencies before I ran anything; it wrote the initial version of the <code>nansum.m</code> substitute and of my driver script, both of which I then edited and ran myself; it generated and helped debug the Octave plotting commands, across several rounds of correcting figures that did not display as intended; and it located specific statements, figure legends and parameter values within the two source papers.</p>
+        <p>Claude Science also drafted portions of this article's text, which I edited and revised; I ran the simulations, chose what to measure and compare, checked the results against the published figures, edited all of the text and developed the neuroethical argument.</p>
+        <p style="margin:0">Additionally, the website linked at the beginning was created using the AI tool Claude Code, as it is only intended to serve as an interactive display of the project's content.</p>
+      </div>
+      <div class="card span-6">
+        <h3>References</h3>
+        <ol class="refs">
+          <li>Stujenske JM, Spellman T &amp; Gordon JA (2015). Modeling the Spatiotemporal Dynamics of Light and Heat Propagation for In Vivo Optogenetics. <em>Cell Reports</em> 12:525-534. <a href="https://doi.org/10.1016/j.celrep.2015.06.036" target="_blank" rel="noopener">doi:10.1016/j.celrep.2015.06.036</a></li>
+          <li>Owen SF, Liu MH &amp; Kreitzer AC (2019). Thermal constraints on in vivo optogenetic manipulations. <em>Nature Neuroscience</em> 22:1061-1065. <a href="https://doi.org/10.1038/s41593-019-0422-3" target="_blank" rel="noopener">doi:10.1038/s41593-019-0422-3</a></li>
+          <li>Johansson JD (2010). Spectroscopic method for determination of the absorption coefficient in brain tissue. <em>Journal of Biomedical Optics</em> 15(5):057005. <a href="https://doi.org/10.1117/1.3495719" target="_blank" rel="noopener">doi:10.1117/1.3495719</a></li>
+          <li>Pennes HH (1948). Analysis of tissue and arterial blood temperatures in the resting human forearm. Cited in the source code as the origin of the bio-heat equation.</li>
+          <li>Source code: <a data-link="GITHUB_ORIGINAL_REPO" target="_blank" rel="noopener">github.com/jmstujenske/Spatiotemporal-Dynamics-Fiber-Optic</a></li>
+          <li>GNU Octave: <a href="https://octave.org" target="_blank" rel="noopener">octave.org</a></li>
+          <li id="ref-7">Jansson B (1998). Controversial psychosurgery resulted in a Nobel Prize. NobelPrize.org (Nobel Prize Outreach). First published 29 October 1998. <a data-link="JANSSON_URL" target="_blank" rel="noopener">https://www.nobelprize.org/prizes/medicine/1949/moniz/article/</a></li>
+          <li id="ref-8">Müller S, van Oosterhout A, Bervoets C, et al. (2022). Concerns about psychiatric neurosurgery and how they can be overcome: Recommendations for responsible research. <em>Neuroethics</em> 15, article 6. <a data-link="MULLER_URL" target="_blank" rel="noopener">doi:10.1007/s12152-022-09485-z</a></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div><strong style="color:#fff">Optogenetics · Build project</strong><br>Reproducing the light-and-heat model of in vivo optogenetics. Published panels © Stujenske et al. (2015), shown for comparison.</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap"><a data-link="ARTICLE1_URL" target="_blank" rel="noopener">Project 1</a><a href="#top">Back to top ↑</a></div>
+  </div>
+</footer>
+
+<dialog class="lb" id="lightbox" aria-labelledby="lbTitle">
+  <div class="lb-head"><h2 id="lbTitle">Original</h2><button class="xbtn" id="lbClose" aria-label="Close">✕</button></div>
+  <div class="lb-body"><figure style="margin:0"><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   CONFIG / DATA: edit links and numbers here only.
+   Links starting with "TODO" render with a "link to be added" badge.
+   ========================================================= */
+const CONFIG = {
+  links: {
+    GITHUB_ORIGINAL_REPO: "https://github.com/jmstujenske/Spatiotemporal-Dynamics-Fiber-Optic",
+    ARTICLE1_URL: "https://medium.com/@annasoto.sq/an-experimental-technique-is-driving-psychiatrys-age-of-enlightenment-but-why-a362d7bc360e?sharedUserId=annasoto.sq",
+    MEDIUM_URL: "https://medium.com/@annasoto.sq",
+    LINKEDIN_URL: "https://www.linkedin.com/in/anna-soto-saquicuray",
+    SUPPLEMENTARY_URL: "https://github.com/annasoto-sq/optogenetics-light-heat-reproduction",
+    SUGGEST_URL: "mailto:annasoto.sq@gmail.com?subject=Study%20suggestion%20for%20the%20optogenetics%20series",
+    PDF_URL: "assets/writeup.pdf",
+    JANSSON_URL: "https://www.nobelprize.org/prizes/medicine/1949/moniz/article/",
+    MULLER_URL: "https://doi.org/10.1007/s12152-022-09485-z"
+  },
+  /* Paste a loom.com/share/<id> link here when the video exists; leave "" until then. */
+  LOOM_URL: "",
+  headline: { reproduction: 2.214, published: 2.2, diff: 0.014 },
+  /* Three different readings of the same 10 mW, 60 s simulation. Never mix them. */
+  heat: {
+    patch60: 2.214,        // patch average (250 µm-radius circles, max over 0–300 µm), at 60 s: comparable with paper's ~2.2
+    patch1: 1.258,         // same patch average at 1 s (57% of final)
+    hot6: 3.667,           // hottest point, read at 6 s (Run 3, inherited save time)
+    hot60: 4.067,          // hottest point at 60 s (heat-only re-run): comparable with paper's 4.1 (Fig 5A)
+    paperPatch: 2.2, paperHot: 4.1, hotDiffPct: 0.8,
+    rerunMinutes: 6, fullRunMinutes: 41, testMinutes: 10
+  },
+  measured: ["Peak fractional transport, in mm⁻² per milliwatt delivered", "Temperature rise above a 37 °C baseline, in °C", "Simulation runtime, in seconds", "Patch-average rise, in °C", "Hottest-point rise, in °C"],
+  /* Exchange rate: stored as result ÷ 10 mW so the calculators reproduce the article's values exactly.
+     Displayed rates are rounded: 0.221 and 0.407 °C/mW. */
+  rates: {
+    patch: 2.214/10,           // °C per mW, patch average at 60 s (PRIMARY)
+    hot:   4.067/10,           // °C per mW, hottest point at 60 s (worst case)
+    patch1s: 1.258/10,         // °C per mW, patch average after 1 s (57% of final)
+    patchLabel: "0.221", hotLabel: "0.407", ratio: "1.8", pct1s: 57
+  },
+  onset: 0.1,                  // Owen onset, °C
+  owenBand: [0.2, 2],
+  routinePowers: [3, 30],      // mW, powers in routine use
+  /* Table: power vs Owen's range (patch average, 60 s continuous). Strings exactly as in the write-up. */
+  powerVsOwen: [ {p:3,t:"0.664",v:"Inside"}, {p:10,t:"2.214",v:"Just above"}, {p:15,t:"3.321",v:"Above"}, {p:30,t:"6.642",v:"Above"} ],
+  /* Threshold crossings at matched duration, exactly as in the write-up. */
+  crossings: { target:0.1, s1:"0.79", sustained:"0.45" },
+  rateRows: [
+    {q:"Patch average", r:"0.221 °C/mW", w:"Temperature across a quarter-millimetre-radius circle around the fibre, as described in Section 4"},
+    {q:"<em>Hottest</em> point", r:"0.407 °C/mW", w:"The single warmest voxel in the simulation"}
+  ],
+  notComparable: [
+    {k:"Duration", b:"Owen's 0.1 °C threshold corresponds to 3 mW held for one second. A steady-state value describes a different measurement entirely (1.258 °C at one second, 2.214 °C at sixty). At one second my patch average has reached only 57% of its final value, so comparing the two without correction inflates the gap."},
+    {k:"Fibre diameter", b:"Owen used a 200 µm fibre; mine is 62 µm. The same power from a narrower fibre is concentrated into less tissue."},
+    {k:"Metric", b:"A hottest-voxel value compared against a probe reading biases the comparison upward, which is why the patch average leads here."},
+    {k:"Location", b:"Owen's thermocouple was about 1 mm from the fibre tip, while my patch average is taken within 300 µm of it, where tissue is hotter."}
+  ],
+  packets: { low: "100,000", high: "10,000,000" },
+  constants: { absorption: "0.2985 /mm", scattering: "10.32 /mm", anisotropy: "g 0.89" },
+  settings: ["532 nm wavelength", "62 µm fibre core diameter", "0.22 numerical aperture (NA)", "10 mW optical power", "illumination from 0 to 60 s within a 120 s simulation", "0.03 mm spatial step for the heat solver", "temperature averaged over circles of 250 µm radius"],
+  runs: [
+    {id:1, label:"Run 1", script:"smoke_test", desc:"Practice run at reduced size", packets:"10^5", peakTransport:348.6, power:10, timing:"60 s continuous", peakRise:3.625, plateau:null, note:"Absolute 40.625 °C: the code returns absolute temperature, so 37 °C was subtracted."},
+    {id:2, label:"Run 2", script:"smoke_test with edits", desc:"Validation run at final settings, reduced size", packets:"10^5", peakTransport:356.9, power:10, timing:"60 s continuous", peakRise:3.670, plateau:null},
+    {id:3, label:"Run 3", script:"run_full", desc:"Full photon count, validated settings", packets:"10^7", peakTransport:341, power:10, timing:"60 s continuous", peakRise:3.667, plateau:2.214}
+  ],
+  rerun: {label:"Heat-only re-run", script:"heat_rerun", desc:"Heat solver alone, reusing the saved light simulation from Run 3, with spatial fields saved at 1 s and 60 s", hot60:4.067, minutes:6},
+  owen: [
+    {q:"0.2-2 °C", c:"Temperature rise from commonly-used illumination protocols, at commonly used powers of 3-30 mW"},
+    {q:"approximately 0.1 °C", c:"The threshold line: \"the intensity and duration at which we begin to observe physiological effects in wild-type MSNs\", corresponding to 3 mW for 1 s"},
+    {q:"30 mW or above", c:"\"cause minimal heating if pulse durations are shorter than 100 ms\""},
+    {q:"3-5 mW", c:"Long continuous light \"cause[s] significant heating even at modest powers\""},
+    {q:"below 0.25 mW", c:"Recommended average power ceiling for photometry"},
+    {q:"10-15 mW continuous", c:"\"markedly suppresses the firing rates of specific cell types across a range of brain regions, even in the absence of opsin expression\""}
+  ],
+  figRows: [
+    { key:"fig1", name:"Light spread", paperRef:"Figure 1C", paperLabel:"Monte Carlo half of Figure 1C",
+      alt:["Log-scale relative fluence at 532 nm as returned by the model: a half-plume against the left edge, radius 0 to 6 mm, depth −4 to 6 mm, orange-red colour scale.",
+           "Same fluence data mirrored about the fibre axis and cropped to ±3 mm radius: a rounded plume centred on the fibre tip.",
+           "Published Figure 1C, Monte Carlo half: green light-propagation map at 532 nm on a log scale from 100% to 0.01%."],
+      compare:[
+        "This figure shows how far 532 nm light spreads through brain tissue from the tip of a 62 µm core, 0.22 NA fibre. Colour is plotted on a logarithmic scale, so the visible region runs from the brightest point down to one ten-thousandth of it. The published Figure 1C shows the same fibre at the same wavelength.",
+        "The feature I can compare directly is one consistent with the authors' demonstration. The model predicts light appearing <b>above</b> the fibre tip, not only below it, because brain tissue scatters some photons (light) backward. That back-scattered trace is visible in my map.",
+        "The rest of the light travels downward in a broad, rounded plume, in contrast with the narrow cone a fibre would produce if light was shone in water or air. As scattering predicts, the spread is wide and diffuse.",
+        "Brightness cannot be compared directly between the two figures. The published one plots fluence rate, an absolute intensity, while mine plots fluence relative to its own maximum. The value I can state from my own run is a peak of <b>341 mm⁻² per milliwatt delivered</b>, which at 10 mW corresponds to a peak fluence rate of <b>3410 mW/mm²</b> at the fibre tip."
+      ]},
+    { key:"fig2", name:"Heat map", paperRef:"Figure 5A", paperLabel:"Related to Figure 5A (\"peak temperature in a single voxel\")",
+      alt:["Temperature rise map after 60 s at 10 mW as returned: a small hot spot at the left edge of a 6 mm by 10 mm window.",
+           "Same temperature data mirrored and cropped to ±2 mm: a hot spot centred just below the fibre tip, peak about 4 °C on the colour bar.",
+           "Published Figure 5A: four wavelength panels (473, 532, 561, 593 nm) of temperature around a fibre tip; the 532 nm panel prints 4.1 °C."],
+      compare:[
+        "My temperature map shows the predicted heating around the fibre tip after 60 seconds of continuous 532 nm light at 10 mW from a 62 µm, 0.22 NA fibre. The published figure shows the same predicted quantity for the same fibre, with 532 nm as one of its four wavelength panels.",
+        "The spatial pattern is consistent in a directly observable way: heating is concentrated within roughly 2 mm of the fibre tip and falls away in every direction, which is why the published panels are cropped to plus or minus 2 mm, and why I matched that scale in the second version.",
+        "The published panel prints a peak of 4.1 °C for 532 nm. My simulation, read at 60 seconds of illumination, gives <b>4.067 °C</b> — a difference of 0.8%, which is consistent to the precision the figure states."
+      ],
+      key_point:"That match also resolves something the figure legend leaves open. After searching in the legend and the surrounding text, I could not find the optical power behind that panel. Since temperature rise is proportional to power, a direct comparison should not have been possible. However, the paper's Figure 4 legend and Discussion state 10 mW and its methods use 60 s, so the 0.8% agreement confirms those conditions rather than assuming them.",
+      key_label:"The match also confirms the conditions:"},
+    { key:"fig3", name:"Time course", paperRef:"Figure 2B", paperLabel:"Figure 2B",
+      alt:["Time course of temperature rise by depth over 120 s as returned: a hot band near depth 0 during the first 60 s, cooling after.",
+           "Same time-course data cropped to 0–60 s and −1 to 3 mm depth: a band of heating that builds and plateaus below the tip.",
+           "Published Figure 2B: temperature change against time (0–60 s) and depth, with a dashed line at 400 µm and scale up to 2.2 °C."],
+      compare:[
+        "This figure shows how tissue temperature builds while the light is on. Time runs along the horizontal axis and depth below the fibre tip down the vertical axis, and colour shows how much hotter the tissue is than its normal 37 °C.",
+        "The settings match the previous figure: continuous 532 nm light at 10 mW, 62 µm core diameter, 0.22 NA, illumination from 0 to 60 s within a 120 s simulation. Here the temperature is averaged over circles of 250 µm radius concentric with the fibre, which is the same construction the published figure legend specifies."
+      ],
+      patch:{
+        intro:"Before giving the heat value, a word on how it is measured. The model does not report the temperature of a single point. At each depth it averages the temperature inside a circle of a quarter of a millimetre in radius drawn around the fibre, so each value describes a small patch of tissue about half a millimetre wide.",
+        lead:"This is the same construction the published figure legend specifies, which matters for two reasons.",
+        reasons:["It is how the authors calculated their value, so it is the only way my number and theirs describe the same thing.", "It is much closer to what a physical measurement would give: a temperature probe is a real object with a real size, so it reports the warmth of the patch of tissue it touches rather than the temperature of a mathematical point."],
+        value:"The value I report is therefore the warmest of those patch-averages found between the fibre tip and 300 µm below it, taken at the moment the light switches off."
+      },
+      finding:"<b>The temperature it levels off at is the value I can compare directly.</b> For 532 nm light from a 62 µm, 0.22 NA fibre, the published work reports that tissue within a few hundred µm of the fibre tip settles at about <b>2.2 °C</b> above normal. My reproduction gives <b>2.214 °C</b>, measured 0-300 µm below the tip at the moment the light switches off.",
+      shows:"What the match shows is that the whole sequence — working out how far light spreads through tissue, turning the absorbed light into heat, and averaging the result the way the authors did — results in the answer they published.",
+      notShows:"It does not show whether the model is right about real brain tissue. The authors worked on that separately by measuring temperature in live animals (in vivo experiments), which I had no way of repeating."
+    }
+  ],
+  supplementary: [
+    {f:"nansum.m", d:"the substitute for the missing Statistics Toolbox function"},
+    {f:"run_full.m", d:"my driver script"},
+    {f:"heat_rerun.m", d:"a heat-only re-run that saves the spatial field at 1 s and 60 s"},
+    {f:"report_values.m", d:"prints every number quoted in this article from the saved runs"},
+    {f:"plot_figures.m", d:"regenerates the figures"},
+    {f:"run_1e7_log.txt", d:"the console log of the full run"}
+  ],
+  /* Loom chapters: add start times in seconds (e.g. 0, 20, ...) once the video exists; null = no jump. */
+  LOOM_CHAPTERS: [ {t:"Hook",s:null}, {t:"Motivation",s:null}, {t:"What I built",s:null}, {t:"Exchange rate",s:null}, {t:"The website",s:null}, {t:"Close",s:null} ],
+  /* Debug diary: the six entries exactly as in table_debug_diary.png */
+  diaryCats: ['All','Process','Plotting','Code'],
+  diary: [
+    {cat:"Process", problem:"No way to know whether the published MATLAB code would run under free software before committing time to it", tried:"Reading the code line by line for toolbox-specific calls, before installing anything", worked:"A static audit found the two paid dependencies in advance, so neither was a surprise at runtime"},
+    {cat:"Plotting", problem:"The time-course figure would not render, reporting an image dimension larger than the graphics library allows", tried:"Re-running the simulation", worked:"Unnecessary. The time axis held tens of thousands of columns because the solver's time step is very small. Plotting every few hundredth column rendered correctly and lost nothing visible"},
+    {cat:"Plotting", problem:"My figures did not visually resemble the published ones", tried:"Comparing them side by side and assuming something was wrong with my output", worked:"Nothing was wrong. The authors' plotting function mirrors the data before drawing it, and the published panels are cropped. Applying the same mirroring and cropping made the comparison meaningful"},
+    {cat:"Code", problem:"The reported temperature looked impossibly high at around 40 °C", tried:"Checking my settings", worked:"The settings were right. The code returns absolute temperature despite its documentation promising a change. Subtracting the 37 °C baseline gave the correct value"},
+    {cat:"Plotting", problem:"My first version of the power-against-heating figure hid its own argument: the threshold line was invisible against the axis and the legend covered the data", tried:"Enlarging the figure", worked:"The real problem was the scale. The values span a factor of over a hundred, which no ordinary axis can show. Switching to multiplying axes and placing the legend inside the plot, in the empty upper-left corner made the crossing points visible"},
+    {cat:"Code", problem:"My spatial temperature map was labelled 60 s but showed 6 s", tried:"Checking the solver's arguments after feedback on duration", worked:"The heat solver's eighth argument sets when the field is saved, and I inherited the authors' 6 s. Re-running the heat step alone (light simulation reused, about 6 min) with saves at 1 s and 60 s gave a 60 s hottest-point rise of 4.067 °C, within 0.8% of the paper's 4.1 °C"}
+  ],
+  limitations: [
+    {t:"The optical constants come from human brain tissue, not rodents.", b:"The absorption and scattering values the model uses were measured in people: scattering from tissue examined outside the body, absorption from spectra recorded during neurosurgery. They are applied here to a rodent experiment. The original authors inherit the same assumption, but I name it because my project wants to answer what does and does not transfer between species."},
+    {t:"The model contains a second published optical dataset (mentioned in Stujenske et al. 2015) that disagrees sharply with the one I used.", b:"At 532 nm the two datasets differ by a factor of about eight in absorption while agreeing almost exactly on scattering. Because light spread is governed by scattering and heating by absorption, this means my light results are robust to that choice but my temperature results are not. The authors examined this themselves and report that the dataset I used predicts a 300-500 percent larger temperature rise than the alternative. I ran only the dataset the authors validated against live measurements, so my temperature figures rest on their judgement that it is the better of the two; I did not test that myself."},
+    {t:"All my results are for continuous illumination at a single geometry.", b:"One wavelength, one fibre diameter, one duration, no pulsing. Real experiments pulse the light, and pulsing substantially changes the heat that accumulates."},
+    {t:"A model is not a measurement.", b:"It predicts what should happen given assumptions about tissue that were measured elsewhere, in other tissue, by other people. I have no laboratory and verified nothing biologically."},
+    {t:"I cannot yet claim that any specific published experiment heated its tissue by a specific amount.", b:"What I can claim is that the powers in routine use are predicted to produce temperature rises well above the level at which another group measured changes in neurons with no opsin at all."}
+  ],
+  quiz: [
+    {q:"What did the reproduction predict just below the fibre tip after 60 s?", o:["2.214 °C above baseline, against ~2.2 °C published","3.667 °C above baseline, against ~2.2 °C published","About 40 °C above baseline","4.1 °C, exactly matching the paper"], a:0, e:"2.214 °C is the patch average comparable with the paper (250 µm-radius circles, warmest over 0–300 µm, when the light switches off). 3.667 °C is the hottest point read at 6 s, a different quantity."},
+    {q:"What does HeatDiffusionLight.m actually return, despite its documentation?", o:["Temperature change relative to baseline","Absolute temperature (baseline 37 °C), so you subtract 37","Fluence rate in mW/mm²","Power absorbed per voxel"], a:1, e:"Line 83 sets Tinit = 37, line 105 fills the tissue block with it, and line 166 stores the result without subtracting it, so the output is absolute temperature."},
+    {q:"Why couldn't the authors' figure colouring be reproduced?", o:["Octave can't draw colour images","The colour data wasn't in the repository","It needs MATLAB's paid Image Processing Toolbox (makecform/applycform)","The figures were drawn by hand"], a:2, e:"LightHeatPlotter.m calls makecform and applycform at lines 551-552. While the scientific calculations reproduce on free software, the figure styling does not."},
+    {q:"My heat map was labelled 60 s but showed 6 s. Why?", o:["I inherited the authors' 6 s save time: the heat solver's eighth argument sets when the field is saved","The simulation crashed after 6 s","The light was only switched on for 6 s","Octave rounds times to one digit"], a:0, e:"Re-running the heat step alone (light simulation reused, about 6 min) with saves at 1 s and 60 s gave a 60 s hottest-point rise of 4.067 °C, within 0.8% of the paper's 4.1 °C."},
+    {q:"In THIS model (patch average, 532 nm, 62 µm fibre), at what power is the 0.1 °C level reached once the tissue has settled?", o:["About 0.45 mW","About 3 mW","About 10 mW","About 30 mW"], a:0, e:"0.45 mW of sustained illumination (0.79 mW for a one-second exposure). Both sit below the lowest power in routine use, 3 mW. A model prediction, not a measurement."},
+    {q:"Why does the write-up lead with the patch average and not the hottest voxel?", o:["The patch average is always the larger number","The hottest point depends partly on how finely the model divides the tissue (a setting I chose); the patch average matches the authors' construction and a probe reading","Octave cannot find the hottest voxel","Owen et al. only report patch averages"], a:1, e:"The hottest point is kept as a worst case (roughly 1.8 times higher), since a safety limit should be set by the most-affected tissue rather than by the average."}
+  ]
+};
+
+/* ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toast = (msg) => { const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); };
+const fmt = (n,d) => Number(n).toFixed(d);
+
+/* supplementary files + conclusion stats (rendered before links are wired) */
+$('#suppFiles').innerHTML = CONFIG.supplementary.map(x=>`<div class="file"><code>${x.f}</code><p>${x.d.charAt(0).toUpperCase()+x.d.slice(1)}.</p><a data-link="SUPPLEMENTARY_URL" target="_blank" rel="noopener" aria-label="Open ${x.f} on GitHub">Open</a></div>`).join('');
+{ const set=(k,v)=>{ const e=document.querySelector(`[data-cfg="${k}"]`); if(e) e.textContent=v; };
+  set('concl-repro', CONFIG.heat.patch60.toFixed(3)+' °C'); set('concl-onset', CONFIG.crossings.sustained+' mW'); set('concl-routine', CONFIG.routinePowers.join('–')+' mW'); }
+
+/* links */
+$$('[data-link]').forEach(a => {
+  const v = CONFIG.links[a.dataset.link] || '';
+  if (!v || v.startsWith('TODO')) {
+    a.href = '#'; a.classList.add('todo-link'); a.removeAttribute('target');
+    a.addEventListener('click', e => { e.preventDefault(); toast('Link to be added: ' + a.dataset.link); });
+  } else a.href = v;
+});
+$$('.file a').forEach(a=>{ if(!a.classList.contains('todo-link') && (CONFIG.links.SUPPLEMENTARY_URL||'').startsWith('TODO')) a.classList.add('todo-link'); });
+$$('[data-bind="packetsLow"]').forEach(e => e.textContent = CONFIG.packets.low);
+$$('[data-bind="packetsHigh"]').forEach(e => e.textContent = CONFIG.packets.high);
+$('#settingsList').textContent = CONFIG.settings.slice(0,-1).join(', ') + ', and ' + CONFIG.settings.at(-1);
+$('#measuredList').innerHTML = CONFIG.measured.map(m => `<li>${m}</li>`).join('');
+/* Watch section: everything follows CONFIG.LOOM_URL. Paste a loom.com/share/<id> link there; nothing else to change. */
+(function(){
+  const m = (CONFIG.LOOM_URL||'').match(/loom\.com\/(?:share|embed)\/([A-Za-z0-9]+)/);
+  const id = m ? m[1] : null;
+  const shareUrl = id ? `https://www.loom.com/share/${id}` : '', embedUrl = id ? `https://www.loom.com/embed/${id}` : '';
+  const heroW = $('#heroWatch'), loomBtn = $('#loomBtn'), wrap = $('#posterWrap');
+  const art = `<svg viewBox="82 108 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="wpG" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#E9FFF6"/><stop offset=".18" stop-color="#7BE0AD" stop-opacity=".95"/><stop offset=".5" stop-color="#2EC4B6" stop-opacity=".45"/><stop offset="1" stop-color="#4CC9F0" stop-opacity="0"/></radialGradient>
+      <filter id="wpB" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+      <circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#4CC9F0"/><circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#7BE0AD"/><circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#4CC9F0"/><circle class="ripple" cx="242" cy="198" r="60" fill="none" stroke="#7BE0AD"/>
+      <ellipse class="plume" cx="242" cy="202" rx="62" ry="58" fill="url(#wpG)" filter="url(#wpB)"/>
+      <ellipse class="plume" cx="242" cy="198" rx="17" ry="17" fill="#F0FFF8" opacity=".9" filter="url(#wpB)"/>
+      <line x1="242" y1="100" x2="242" y2="194" stroke="#CFE8F3" stroke-width="5" stroke-linecap="round" opacity=".85"/></svg>`;
+  const playIc = `<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span>`;
+  const chips = $('#chapters');
+  chips.innerHTML = CONFIG.LOOM_CHAPTERS.map((c,i)=>`<button class="chip" data-i="${i}" ${(!id||c.s==null)?'aria-disabled="true" title="'+(id?'Chapter time to be added':'Goes live after recording')+'"':''}>${i+1}. ${c.t}</button>`).join('');
+  if (!id) {
+    wrap.innerHTML = `<div class="poster" role="img" aria-label="Video placeholder: a glowing light plume. The walkthrough is coming soon.">${art}<div class="ov"><span class="soonpill">Coming soon</span>${playIc}<span class="ptitle">The 3-minute walkthrough</span></div></div>`;
+    const off = e => { e.preventDefault(); toast('The walkthrough goes live after recording'); };
+    [heroW, loomBtn].forEach(b => b && b.addEventListener('click', off));
+    $$('#chapters .chip').forEach(b => b.addEventListener('click', off));
+    return;
+  }
+  /* live */
+  $('#navSoon')?.remove();
+  if (heroW) { heroW.removeAttribute('aria-disabled'); heroW.removeAttribute('title'); heroW.removeAttribute('role'); heroW.href = '#watch'; heroW.textContent = 'Watch the walkthrough'; }
+  loomBtn.removeAttribute('aria-disabled'); loomBtn.removeAttribute('title'); loomBtn.removeAttribute('role'); loomBtn.href = shareUrl; loomBtn.target = '_blank'; loomBtn.rel = 'noopener'; loomBtn.textContent = 'Open on Loom';
+  $('#transcript p').textContent = 'Transcript available on Loom.';
+  const load = (sec) => {
+    const q = 'autoplay=1' + (sec ? `&t=${sec}` : '');   // Loom accepts t=<seconds> on embeds; if ignored, the video simply starts at 0
+    wrap.innerHTML = `<div class="poster"><iframe src="${embedUrl}?${q}" title="The 3-minute walkthrough (Loom video)" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div><p style="margin:.6rem 0 0;font-size:.88rem;color:#CBE6F1">Video not loading? <a href="${shareUrl}" target="_blank" rel="noopener" style="color:var(--mint)">Open on Loom</a>.</p>`;
+  };
+  wrap.innerHTML = `<button class="poster" id="posterBtn" aria-label="Play the 3-minute walkthrough (loads the Loom video)">${art}<span class="ov"><span class="soonpill" style="visibility:hidden">.</span>${playIc}<span class="ptitle">The 3-minute walkthrough</span></span></button>`;
+  $('#posterBtn').addEventListener('click', () => load(0));
+  $$('#chapters .chip').forEach(b => b.addEventListener('click', e => { const c = CONFIG.LOOM_CHAPTERS[+b.dataset.i]; if (c.s==null) { e.preventDefault(); toast('Chapter time to be added'); return; } load(c.s); }));
+})();
+
+/* image fallback */
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName === 'IMG' && !img.dataset.failed) {
+    img.dataset.failed = 1;
+    const ph = document.createElement('div'); ph.className='ph'; ph.setAttribute('role','img');
+    ph.setAttribute('aria-label', img.alt || 'Image missing');
+    ph.textContent = 'Image to be added: ' + (img.getAttribute('src')||'').split('/').pop();
+    img.replaceWith(ph);
+  }
+}, true);
+
+/* hero brain detail: layered glass contours, branching vessels, fibrous light strands (seeded, so it draws the same every time) */
+(function(){
+  const rng = a => () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+  const f = n => n.toFixed(1);
+  function build(seed, mirror){
+    const R = rng(seed), X = x => mirror ? 400-x : x;
+    const pt = () => { const a=R()*Math.PI*2, r=Math.sqrt(R()); return [140+Math.cos(a)*r*54, 206+Math.sin(a)*r*140]; };
+    const m = mirror ? 'matrix(-1 0 0 1 400 0) ' : '';
+    let out = '';
+    [[.94,.24],[.87,.17],[.79,.12],[.7,.08],[.6,.06]].forEach(([k,a]) => {
+      out += `<use href="#hemi" transform="${m}translate(140 206) scale(${k}) translate(-140 -206)" fill="none" stroke="rgba(207,246,238,${a})" stroke-width="${f(1.1/k)}"/>`;
+    });
+    let br = '';
+    const branch = (x,y,ang,len,w,d) => {
+      if (!d || len < 2.5) return;
+      const x2=x+Math.cos(ang)*len, y2=y+Math.sin(ang)*len, b=(R()-.5)*.9;
+      const cx=x+Math.cos(ang+b)*len*.55, cy=y+Math.sin(ang+b)*len*.55;
+      br += `<path d="M${f(X(x))},${f(y)} Q${f(X(cx))},${f(cy)} ${f(X(x2))},${f(y2)}" stroke-width="${f(w)}"/>`;
+      const n = d > 4 ? 2 : (R() < .65 ? 2 : 3);
+      for (let k=0;k<n;k++) branch(x2,y2,ang+(R()-.5)*1.25,len*(.6+R()*.2),Math.max(.35,w*.66),d-1);
+    };
+    [[195,96,-2.5],[195,150,-2.95],[196,206,3.1],[195,262,2.85],[194,318,2.45]].forEach(([x,y,a]) => branch(x,y,a+(R()-.5)*.25,24+R()*8,2.6,7));
+    out += `<g fill="none" stroke-linecap="round" stroke="rgba(5,22,50,.55)">${br}</g>`;
+    out += `<g fill="none" stroke-linecap="round" stroke="rgba(150,236,255,.22)" transform="translate(${mirror?-.5:.5},-.6)">${br}</g>`;
+    let st = '', nodes = '';
+    for (let i=0;i<44;i++){
+      const p=[pt(),pt(),pt(),pt()];
+      st += `<path d="M${f(X(p[0][0]))},${f(p[0][1])} C${f(X(p[1][0]))},${f(p[1][1])} ${f(X(p[2][0]))},${f(p[2][1])} ${f(X(p[3][0]))},${f(p[3][1])}" stroke-opacity="${f(.1+R()*.3)}" stroke-width="${f(.45+R()*.9)}"/>`;
+      if (i%2===0) nodes += `<circle cx="${f(X(p[3][0]))}" cy="${f(p[3][1])}" r="${f(.7+R()*1.1)}" opacity="${f(.4+R()*.5)}"/>`;
+    }
+    out += `<g fill="none" stroke="#7FE3FF" filter="url(#soft)">${st}</g><g fill="none" stroke="#DDFBF4">${st}</g><g fill="#E9FFF6">${nodes}</g>`;
+    return out;
+  }
+  const L = document.getElementById('bdL'), Rg = document.getElementById('bdR');
+  if (L) L.innerHTML = build(11, false);
+  if (Rg) Rg.innerHTML = build(29, true);
+})();
+
+/* nav */
+const mb = $('.menu-btn'), nl = $('#navlinks');
+mb.addEventListener('click', () => { const o = nl.classList.toggle('open'); mb.setAttribute('aria-expanded', o); });
+nl.addEventListener('click', e => { if (e.target.tagName==='A') { nl.classList.remove('open'); mb.setAttribute('aria-expanded', false); } });
+$$('[data-focus]').forEach(a => a.addEventListener('click', () => setTimeout(() => $(a.dataset.focus)?.focus({preventScroll:true}), RM?0:600)));
+const secs = $$('main section[id]');
+const navObs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { $$('.navlinks a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href')==='#'+en.target.id)); } }), {rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s => navObs.observe(s));
+
+/* reveal + count-up */
+const rev = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); rev.unobserve(en.target); } }), {threshold:.12});
+$$('.reveal').forEach(el => rev.observe(el));
+$$('[data-count]').forEach(el => {
+  const end = parseFloat(el.dataset.count), d = +el.dataset.dec, pre = el.dataset.prefix||'';
+  const set = v => el.innerHTML = pre + fmt(v,d) + '<span>°C</span>';
+  if (RM) { set(end); return; }
+  const t0 = performance.now(), dur = 1600;
+  const step = t => { const k = Math.min(1,(t-t0)/dur); set(end*(1-Math.pow(1-k,3))); if (k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+});
+
+/* lightbox */
+const lb = $('#lightbox');
+$$('[data-lightbox]').forEach(b => b.addEventListener('click', () => {
+  const img = $('#lbImg'); img.dataset.failed=''; img.src = b.dataset.lightbox; img.alt = b.dataset.caption;
+  $('#lbCap').innerHTML = b.dataset.caption; $('#lbTitle').textContent = b.textContent.trim();
+  lb.showModal(); $('#lbClose').focus();
+}));
+$('#lbClose').addEventListener('click', () => lb.close());
+lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+
+/* tabs helper (roving tabindex + arrows) */
+function rovingTabs(tabs, onSelect, {vertical=false, hover=false}={}) {
+  const sel = i => { tabs.forEach((t,j)=>{ t.setAttribute('aria-selected', i===j); t.tabIndex = i===j?0:-1; }); onSelect(i); };
+  tabs.forEach((t,i) => {
+    t.addEventListener('click', () => sel(i));
+    if (hover) t.addEventListener('mouseenter', () => { if (matchMedia('(hover:hover)').matches) sel(i); });
+    t.addEventListener('keydown', e => {
+      const next = ['ArrowDown','ArrowRight'].includes(e.key), prev = ['ArrowUp','ArrowLeft'].includes(e.key);
+      if (!next && !prev && e.key!=='Home' && e.key!=='End') return;
+      e.preventDefault();
+      let k = e.key==='Home'?0:e.key==='End'?tabs.length-1:(i + (next?1:-1) + tabs.length) % tabs.length;
+      tabs[k].focus(); sel(k);
+    });
+  });
+  return sel;
+}
+
+/* 3. model stepper */
+const MODEL = [
+  `<span class="pill">Step 1 · Light</span><h3 style="margin-top:10px">MonteCarloLight</h3><p>The first function, <code>MonteCarloLight</code>, simulates light travelling through tissue. Brain tissue is optically cloudy, so light scatters repeatedly, the way headlights scatter in fog. Because no simple equation describes this, a <span class="def" tabindex="0" title="A method that estimates something by simulating many random trials and averaging them.">Monte Carlo</span> simulation is used: the program releases millions of simulated bundles of light, called <span class="def" tabindex="0" title="A simulated bundle of light that is followed step by step as it scatters and loses energy.">photon packets</span>, from the fibre tip and follows each one as it steps, scatters into a new random direction, and gradually gives up its energy to the tissue.</p><p style="margin:0">On the other hand, the tissue optical properties are not measurements made by these authors. They are a six-row lookup table hard-coded inside <code>MonteCarloLight.m</code>, taken from Johansson JD (2010), <em>Journal of Biomedical Optics</em> 15(5):057005, and interpolated to whichever wavelength is requested.</p>`,
+  `<span class="pill">Step 2 · Heat</span><h3 style="margin-top:10px">HeatDiffusionLight</h3><p>The second function, <code>HeatDiffusionLight</code>, takes the map of absorbed light, multiplies it by the laser power to turn it into a heat source, and solves the Pennes <span class="def" tabindex="0" title="An equation for tissue temperature that includes heat conduction and heat removed by blood flow.">bio-heat equation</span>. That equation balances three things:</p><ul style="margin:0;padding-left:1.1em"><li>heat arriving from the absorbed light,</li><li>heat conducting away into surrounding tissue,</li><li>and heat carried away by blood flow.</li></ul>`,
+  `<span class="pill">Step 3 · Measure</span><h3 style="margin-top:10px">Averaging</h3><p>Extract the reported value: the <b>maximum, across depths 0–300 µm below the fibre tip</b>, of the temperature <b>averaged in circles of 250 µm radius</b>, <b>at the moment illumination ends</b>.</p><p style="margin:0">That patch average is the <b>${fmt(CONFIG.heat.patch60,3)} °C</b> comparable with the paper's ~${CONFIG.heat.paperPatch} °C. It is a different quantity from the single hottest point (${fmt(CONFIG.heat.hot6,3)} °C read at 6 s; ${fmt(CONFIG.heat.hot60,3)} °C at 60 s).</p>`
+];
+const mpText = $('#mpText');
+rovingTabs($$('.steptab'), i => { mpText.innerHTML = MODEL[i]; $('#mp').setAttribute('aria-labelledby','mt-'+i); scatterMode = i; }, {vertical:true, hover:true});
+mpText.innerHTML = MODEL[0];
+
+/* decorative scattering canvas */
+let scatterMode = 0;
+(function(){
+  const c = $('#scatter'), ctx = c.getContext('2d'); let W,H,P=[];
+  const size = () => { const r=c.getBoundingClientRect(); W=c.width=r.width*devicePixelRatio; H=c.height=r.height*devicePixelRatio; };
+  size(); addEventListener('resize', size);
+  const tip = () => ({x:W/2, y:H*.32});
+  const spawn = () => { const t=tip(); const a=Math.PI/2+(Math.random()-.5)*.4; return {x:t.x,y:t.y,vx:Math.cos(a),vy:Math.sin(a),e:1,age:0}; };
+  function frame(){
+    ctx.fillStyle = 'rgba(10,31,68,0.18)'; ctx.fillRect(0,0,W,H);
+    const t = tip(), s = devicePixelRatio;
+    // glow
+    const g = ctx.createRadialGradient(t.x,t.y+20*s,0,t.x,t.y+20*s,(scatterMode===1?110:70)*s);
+    g.addColorStop(0, scatterMode===1?'rgba(123,224,173,.28)':'rgba(76,201,240,.18)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.85)'; ctx.fillRect(t.x-3*s,0,6*s,t.y);
+    if (scatterMode===2){ ctx.strokeStyle='rgba(123,224,173,.9)'; ctx.lineWidth=2*s; ctx.setLineDash([5*s,4*s]); ctx.beginPath(); ctx.arc(t.x,t.y+18*s,26*s,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle='rgba(207,246,238,.9)'; ctx.font=`${11*s}px Nunito Sans`; ctx.fillText('averaging circle', t.x+32*s, t.y+22*s); }
+    while (P.length < 140) P.push(spawn());
+    P.forEach(p => {
+      if (Math.random()<.25){ const a=Math.random()*Math.PI*2, k=.11; p.vx=p.vx*(1-k*4)+Math.cos(a)*k*4; p.vy=p.vy*(1-k*4)+Math.sin(a)*k*4; const m=Math.hypot(p.vx,p.vy)||1; p.vx/=m; p.vy/=m; }
+      p.x+=p.vx*2.2*s; p.y+=p.vy*2.2*s; p.e*=.985; p.age++;
+      ctx.fillStyle=`rgba(${scatterMode===1?'123,224,173':'76,201,240'},${p.e})`; ctx.fillRect(p.x,p.y,2*s,2*s);
+    });
+    P = P.filter(p => p.e>.08 && p.x>0 && p.x<W && p.y>0 && p.y<H);
+    if (!RM) requestAnimationFrame(frame);
+  }
+  if (RM) { for(let i=0;i<120;i++) frame(); } else frame();
+})();
+
+/* 4. run explorer */
+const runSeg = $('#runSeg'), runCard = $('#runCard');
+const RUNS_ALL = [...CONFIG.runs, CONFIG.rerun];
+RUNS_ALL.forEach((r,i) => { const b=document.createElement('button'); b.setAttribute('role','radio'); b.setAttribute('aria-checked', i===2); b.tabIndex = i===2?0:-1; b.textContent=r.label; runSeg.appendChild(b); });
+const runBtns = $$('#runSeg button');
+const sup = s => s.replace(/10\^(\d+)/,'10<sup>$1</sup>');
+const H = CONFIG.heat;
+$$('[data-heat]').forEach(e => e.textContent = fmt(H[e.dataset.heat], 3));
+function bars(el, key, unit, max, sel, d){
+  el.innerHTML = CONFIG.runs.map((r,i)=>`<div class="bar ${i===sel?'on':''}"><span>Run ${r.id}</span><span class="track"><span class="fill" style="width:${(r[key]/max*100).toFixed(1)}%"></span></span><span class="val">${fmt(r[key],d)}${unit}</span></div>`).join('');
+}
+function showRun(i){
+  runBtns.forEach((b,j)=>{ b.setAttribute('aria-checked', i===j); b.tabIndex = i===j?0:-1; });
+  const r = RUNS_ALL[i], re = r === CONFIG.rerun;
+  runCard.classList.add('swap');
+  setTimeout(()=>{
+    runCard.innerHTML = re
+    ? `<h3 style="margin-top:18px">${r.label} · <code>${r.script}</code></h3><p style="color:var(--muted);margin:0">${r.desc}</p>
+    <div class="metrics">
+      <div class="metric"><div class="k">Hottest point at 60 s</div><div class="v">${fmt(r.hot60,3)} <small>°C</small></div></div>
+      <div class="metric"><div class="k">Runtime</div><div class="v">~${r.minutes} <small>min</small></div></div>
+      <div class="metric"><div class="k">Light simulation</div><div class="v" style="font-size:1.35rem">Reused <small>from Run 3</small></div></div>
+      <div class="metric"><div class="k">Fields saved at</div><div class="v">1 <small>s</small> · 60 <small>s</small></div></div>
+    </div><p class="note" style="margin:14px 0 0">The published Figure 5A panel prints ${H.paperHot} °C for 532 nm; ${fmt(r.hot60,3)} °C is within ${H.hotDiffPct}% of it.</p>`
+    : `<h3 style="margin-top:18px">${r.label} · <code>${r.script}</code></h3><p style="color:var(--muted);margin:0">${r.desc}</p>
+    <div class="metrics">
+      <div class="metric"><div class="k">Packet count</div><div class="v">${sup(r.packets)}</div></div>
+      <div class="metric"><div class="k">Peak fractional transport</div><div class="v">${r.peakTransport} <small>mm⁻²</small></div></div>
+      <div class="metric"><div class="k">Power</div><div class="v">${r.power} <small>mW</small></div></div>
+      <div class="metric"><div class="k">Illumination (timing)</div><div class="v" style="font-size:1.35rem">${r.timing}</div></div>
+      <div class="metric"><div class="k">Hottest point, read at 6 s</div><div class="v">${fmt(r.peakRise,3)} <small>°C</small></div></div>
+      <div class="metric"><div class="k">Plateau rise, patch average (at 60 s)</div><div class="v">${r.plateau==null?'<span style="font-size:1.2rem;color:var(--muted)">Not recorded</span>':fmt(r.plateau,3)+' <small>°C</small>'}</div></div>
+    </div>${r.note?`<p class="note" style="margin:14px 0 0">${r.note}</p>`:''}`;
+    runCard.classList.remove('swap');
+  }, RM?0:180);
+  bars($('#barsRise'),'peakRise',' °C',4.2,i,3);
+  bars($('#barsTransport'),'peakTransport','',400,i,1);
+}
+runBtns.forEach((b,i)=>{ b.addEventListener('click',()=>showRun(i)); b.addEventListener('keydown',e=>{ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return; e.preventDefault(); const n=runBtns.length, k=(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+n)%n; runBtns[k].focus(); showRun(k); }); });
+showRun(2);
+$('#runTable tbody').innerHTML = CONFIG.runs.map(r => `<tr><td>${r.id}</td><td><code>${r.script.split(' ')[0]}</code>${r.script.includes(' ')?' '+r.script.split(' ').slice(1).join(' '):''};${r.desc.charAt(0).toLowerCase()+r.desc.slice(1)}</td><td class="num">${sup(r.packets)}</td><td class="num">${r.peakTransport} mm⁻²</td><td class="num">${r.power} mW</td><td>${r.timing}</td><td class="num">${fmt(r.peakRise,3)} °C${r.id===1?' (absolute 40.625 °C)':''}</td><td class="num">${r.plateau==null?'<span class="nr">Not recorded</span>':fmt(r.plateau,3)+' °C'}</td></tr>`).join('');
+(function(){
+  const MAX = 4.6, pct = v => (v/MAX*100).toFixed(1)+'%';
+  const rows = [
+    {cls:'patch', v:H.patch60, lab:'Patch average at 60 s', sub:'250 µm-radius circles, warmest over 0–300 µm below the tip, when the light switches off', ref:H.paperPatch, refLab:`paper ~${H.paperPatch}`, tag:`Comparable to the paper's ~${H.paperPatch} °C (Figure 2B). My main result.`},
+    {cls:'hot6',  v:H.hot6,    lab:'Hottest point at 6 s', sub:'Single warmest voxel, at the save time inherited from the authors\' example script', ref:null, tag:'Not comparable to any published value: it was read 6 s into the illumination.'},
+    {cls:'hot60', v:H.hot60,   lab:'Hottest point at 60 s', sub:'Single warmest voxel, from the heat-only re-run', ref:H.paperHot, refLab:`paper ${H.paperHot}`, tag:`Comparable to the paper's ${H.paperHot} °C (Figure 5A): within ${H.hotDiffPct}%.`}
+  ];
+  $('#reads').innerHTML = rows.map(r => `<div class="read ${r.cls}" role="group" aria-label="${r.lab}: ${fmt(r.v,3)} °C">
+    <div class="lab">${r.lab}<small>${r.sub}</small></div><div class="val">${fmt(r.v,3)}<small style="font:500 .8rem var(--sans);color:var(--muted)"> °C</small></div>
+    <div class="track"><span class="fill" style="width:${pct(r.v)}"></span>${r.ref!=null?`<span class="ref" style="left:${pct(r.ref)}" aria-hidden="true"><span>${r.refLab}</span></span>`:''}</div>
+    <div class="tag">${r.tag}</div></div>`).join('');
+})();
+$('#consts').innerHTML = Object.entries({Absorption:CONFIG.constants.absorption,Scattering:CONFIG.constants.scattering,Anisotropy:CONFIG.constants.anisotropy}).map(([k,v])=>`<span class="pill blue">${k} ${v}</span>`).join('') + `<span class="pill">Identical in runs 1, 2, 3 ✓</span>`;
+
+/* 5. figure lab: peel schematic */
+const peel = {mirror:false, crop:false, hue:false};
+let view = {x0:0,x1:6,y0:-4,y1:6};
+function peelTarget(){ if (peel.crop) return {x0:-2,x1:2,y0:-2,y1:2}; return peel.mirror?{x0:-6,x1:6,y0:-4,y1:6}:{x0:0,x1:6,y0:-4,y1:6}; }
+function drawPeel(v){
+  const W=400,H=360,L=46,R=14,T=14,B=40, pw=W-L-R, ph=H-T-B;
+  const X = x => L + (x-v.x0)/(v.x1-v.x0)*pw, Y = y => T + (y-v.y0)/(v.y1-v.y0)*ph;
+  const sx = pw/(v.x1-v.x0), sy = ph/(v.y1-v.y0);
+  const blob = (dir) => `<g clip-path="url(#pc)"><ellipse cx="${X(0)}" cy="${Y(0.35)}" rx="${1.1*sx}" ry="${1.0*sy}" fill="url(#hg)" ${dir<0?'':''}/><ellipse cx="${X(0)}" cy="${Y(0.15)}" rx="${0.22*sx}" ry="${0.35*sy}" fill="#FFF3B0"/></g>`;
+  const ticks = (a,b) => { const st = (b-a)>6?2:1; const out=[]; for(let t=Math.ceil(a/st)*st;t<=b+1e-9;t+=st) out.push(t); return out; };
+  const halfClip = peel.mirror ? `<rect x="${L}" y="${T}" width="${pw}" height="${ph}"/>` : `<rect x="${Math.max(L,X(0))}" y="${T}" width="${pw}" height="${ph}"/>`;
+  $('#peelSvg').innerHTML = `<title id="peelSvgT">Schematic of the plotting window: radius ${fmt(v.x0,1)} to ${fmt(v.x1,1)} mm, depth ${fmt(v.y0,1)} to ${fmt(v.y1,1)} mm${peel.mirror?', mirrored about the fibre axis':''}</title>
+  <defs><radialGradient id="hg"><stop offset="0" stop-color="#FFE38A"/><stop offset=".25" stop-color="#F7922B"/><stop offset=".6" stop-color="#B3261E" stop-opacity=".8"/><stop offset="1" stop-color="#3a0a05" stop-opacity="0"/></radialGradient>
+  <clipPath id="pc">${halfClip}</clipPath><clipPath id="pf"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>
+  <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="#000"/>
+  <g clip-path="url(#pf)">${blob(1)}
+  ${peel.mirror?`<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${T+ph}" stroke="#4CC9F0" stroke-dasharray="4 4" stroke-width="1.2"/>`:''}
+  <line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${Y(0)}" stroke="#CFE8F3" stroke-width="2.5" opacity=".8"/></g>
+  <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="#5E7A90"/>
+  ${ticks(v.x0,v.x1).map(t=>`<text x="${X(t)}" y="${T+ph+16}" fill="#CFE8F3" font-size="11" text-anchor="middle">${+t.toFixed(1)}</text>`).join('')}
+  ${ticks(v.y0,v.y1).map(t=>`<text x="${L-8}" y="${Y(t)+4}" fill="#CFE8F3" font-size="11" text-anchor="end">${+t.toFixed(1)}</text>`).join('')}
+  <text x="${L+pw/2}" y="${H-6}" fill="#CFE8F3" font-size="11" text-anchor="middle">${peel.mirror?'r (mm), mirrored':'radial distance (mm), ≥ 0 only'}</text>
+  <text x="12" y="${T+ph/2}" fill="#CFE8F3" font-size="11" text-anchor="middle" transform="rotate(-90 12 ${T+ph/2})">depth (mm)</text>`;
+}
+function animatePeel(){
+  const from = {...view}, to = peelTarget(), t0 = performance.now(), dur = RM?0:650;
+  const step = t => { const k = dur? Math.min(1,(t-t0)/dur):1, e = k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    view = {x0:from.x0+(to.x0-from.x0)*e, x1:from.x1+(to.x1-from.x1)*e, y0:from.y0+(to.y0-from.y0)*e, y1:from.y1+(to.y1-from.y1)*e};
+    drawPeel(view); if (k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  const parts = []; if (peel.mirror) parts.push('mirrored about the fibre axis'); if (peel.crop) parts.push('cropped to ±2 mm');
+  $('#peelCap').textContent = 'Schematic only, not model output. ' + (parts.length ? 'Window ' + parts.join(' and ') + '. Same data, different window.' : 'As the model returns it: one radius, 6 mm × 10 mm.');
+  $('#hueBox').classList.toggle('show', peel.hue);
+}
+$$('.peelstep').forEach(b => b.addEventListener('click', () => { const k=b.dataset.peel; peel[k]=!peel[k]; b.setAttribute('aria-pressed', peel[k]); animatePeel(); }));
+drawPeel(view); animatePeel();
+
+/* figure grid */
+const credit = ' Panel: Stujenske et al. (2015), Cell Reports, shown for comparison.';
+const grid = $('#figGrid');
+CONFIG.figRows.forEach((r,i) => {
+  const b = document.createElement('button'); b.className='figrow'; b.setAttribute('role','tab'); b.id='fr-'+i; b.setAttribute('aria-controls','figFocus');
+  b.setAttribute('aria-selected', i===0); b.tabIndex = i===0?0:-1;
+  b.innerHTML = `<span class="rl"><b>${r.name}</b><small>Compared with ${r.paperRef}</small></span>
+    <figure><img loading="lazy" src="assets/${r.key}_a.png" alt="${r.alt[0]}"><figcaption class="mcap">As returned</figcaption></figure>
+    <figure><img loading="lazy" src="assets/${r.key}_b.png" alt="${r.alt[1]}"><figcaption class="mcap">Redrawn</figcaption></figure>
+    <figure><img loading="lazy" src="assets/${r.key}_p.png" alt="${r.alt[2]}"><figcaption class="mcap">Paper</figcaption></figure>`;
+  grid.appendChild(b);
+});
+function showFig(i){
+  const r = CONFIG.figRows[i]; const f = $('#figFocus'); f.setAttribute('aria-labelledby','fr-'+i);
+  f.innerHTML = `<div class="card" style="padding:18px">
+      <h3>${r.name}: my figure, before ↔ after</h3>
+      <div class="ba" id="ba"><img src="assets/${r.key}_b.png" alt="${r.alt[1]}"><img class="top" src="assets/${r.key}_a.png" alt="${r.alt[0]}"><span class="lab l">As returned</span><span class="lab r">Redrawn</span><span class="handle" aria-hidden="true"></span></div>
+      <label class="sr-only" for="baRange">Slide between my figure as returned and as redrawn</label>
+      <input type="range" class="ba-range" id="baRange" min="0" max="100" value="50">
+      <p class="figcap">Both images come from the same simulation output; only the window and mirroring differ.</p>
+    </div>
+    <div class="card" style="padding:18px">
+      <div class="paperpanel"><img src="assets/${r.key}_p.png" alt="${r.alt[2]}"></div>
+      <p class="figcap">${r.paperLabel}.${credit}</p>
+      <div class="compare" style="margin-top:14px">
+        <h3>What to compare <small style="font-weight:400;color:var(--muted)">(my Figure ${i+1} vs published ${r.paperRef})</small></h3>
+        <ul>${r.compare.map(c=>`<li>${c}</li>`).join('')}</ul>
+        ${r.patch?`<div class="patchbox"><h4>How the heat value is measured: the patch average</h4><p>${r.patch.intro}</p><p>${r.patch.lead}</p><ul>${r.patch.reasons.map(x=>`<li>${x}</li>`).join('')}</ul><p style="margin:0">${r.patch.value}</p></div>`:''}
+        ${r.finding?`<div class="finding" role="note"><span class="pill">Main finding</span><p>${r.finding}</p></div>`:''}
+        ${r.key_point?`<div class="keybox"><strong>${r.key_label||'Key point:'}</strong> ${r.key_point}</div>`:''}
+        ${r.shows?`<div class="keybox"><p style="margin:0 0 .5rem"><strong>What the match shows:</strong> ${r.shows}</p><p style="margin:0"><strong>What it doesn't show:</strong> ${r.notShows}</p></div>`:''}
+      </div>
+    </div>`;
+  const ba = $('#ba'), rg = $('#baRange');
+  rg.addEventListener('input', () => ba.style.setProperty('--x', rg.value+'%'));
+}
+rovingTabs($$('.figrow'), showFig, {vertical:true});
+showFig(0);
+
+/* spot the difference */
+(function(){
+  const opts = [{k:'b',label:'Version A'},{k:'a',label:'Version B'}];
+  $('#spot').innerHTML = `<figure><img loading="lazy" src="assets/fig1_p.png" alt="${CONFIG.figRows[0].alt[2]}"><figcaption>The paper (Figure 1C).${credit}</figcaption></figure>` +
+    opts.map(o=>`<figure data-k="${o.k}"><img loading="lazy" src="assets/fig1_${o.k}.png" alt="One of my light-spread figures, ${o.label}"><button class="btn small outline" data-k="${o.k}">${o.label} is mirrored &amp; cropped</button></figure>`).join('');
+  $$('#spot button').forEach(b => b.addEventListener('click', () => {
+    const ok = b.dataset.k==='b';
+    $$('#spot figure[data-k]').forEach(f => f.className = f.dataset.k==='b'?'correct':'wrong');
+    $('#spotFb').innerHTML = (ok?'<b>Spot on.</b> ':'<b>Not quite.</b> ') + 'Version A is the redrawn one: the single radius is mirrored about the fibre axis (r runs from −3 to 3 mm) and the window is cropped around the tip. Version B is exactly what the model returned: radius 0 to 6 mm, with the plume squashed against the left edge. Neither is green, because the paper\'s tint needs a paid toolbox.';
+  }));
+})();
+
+/* 6. exchange rate lab: every number comes from CONFIG.heat / CONFIG.rates / CONFIG.powerVsOwen / CONFIG.crossings */
+const RT = CONFIG.rates;
+const EQ = [
+  {eq:`<em>${fmt(H.patch60,3)} °C</em> at 10 mW`, p:`Patch average · 532 nm · 62 µm core · 0.22 NA · 60 s continuous. Worst case (hottest point): ${fmt(H.hot60,3)} °C.`},
+  {eq:'heat ∝ <em>absorbed light × power</em>', p:'This holds because the model treats blood perfusion and thermal conductivity as constant. A model with temperature-dependent tissue properties would not scale this way.'},
+  {eq:`${fmt(H.patch60,3)} ÷ 10 = <em>${RT.patchLabel} °C/mW</em><br><span style="font-size:.55em;opacity:.85">worst case: ${fmt(H.hot60,3)} ÷ 10 = ${RT.hotLabel} °C/mW</span>`, p:'The patch average is the primary rate; the hottest point is reported as a worst case.'},
+  {eq:`ΔT = <em>${RT.patchLabel} × P</em><br>P = <em>ΔT ÷ ${RT.patchLabel}</em>`, p:'Forward or backward: a model prediction, not a measurement.'}
+];
+function setS(i){ $$('.sstep').forEach((s,j)=>s.classList.toggle('on',i===j)); $('#eqcard').innerHTML = `<span class="pill dark">Step ${i+1} of 4</span><div class="eq">${EQ[i].eq}</div><p>${EQ[i].p}</p><div class="dots" aria-hidden="true">${EQ.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`; }
+$$('.sstep').forEach((s,i)=>s.addEventListener('click',()=>setS(i)));
+const sObs = new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting) setS(+en.target.dataset.s); }),{rootMargin:'-40% 0px -45% 0px'});
+$$('.sstep').forEach(s=>sObs.observe(s)); setS(0);
+$('#rateRows').innerHTML = CONFIG.rateRows.map((r,i)=>`<tr class="${i===0?'primary':''}"><td>${r.q}${i===0?' <span class="pill" style="margin-left:6px">Primary</span>':' <span class="pill blue" style="margin-left:6px">Worst case</span>'}</td><td><b>${r.r}</b></td><td>${r.w}</td></tr>`).join('');
+$('#ncCards').innerHTML = CONFIG.notComparable.map((c,i)=>`<div><span class="n">${i+1}</span><h4>${c.k}</h4><p>${c.b}</p></div>`).join('');
+
+const PMIN=0.1, PMAX=30, LMIN=Math.log10(PMIN), LMAX=Math.log10(PMAX);
+const toP = v => Math.pow(10, LMIN + v/1000*(LMAX-LMIN));
+const toV = p => Math.round((Math.log10(p)-LMIN)/(LMAX-LMIN)*1000);
+const pr = $('#powerRange'), hotT = $('#hotToggle');
+let P = 3;
+const pFmt = p => p<1?fmt(p,2):p<10?fmt(p,1):fmt(p,0);
+const SRC_W = t => `<span class="fromwriteup">${t}</span>`, SRC_C = t => `<span class="computed">${t}</span>`;
+const bandVerdict = t => { const [lo,hi]=CONFIG.owenBand; return t<lo ? 'Below' : t<=hi ? 'Inside' : 'Above'; };
+$('#t3 tbody').innerHTML = CONFIG.powerVsOwen.map(r=>`<tr data-p="${r.p}"><td>${r.p} mW</td><td>${r.t} °C</td><td>${r.v}</td></tr>`).join('');
+$('#powerChips').innerHTML = CONFIG.powerVsOwen.map(r=>`<button class="chip" aria-pressed="false" data-p="${r.p}">${r.p} mW</button>`).join('');
+function setPower(p, from){
+  P = Math.min(PMAX, Math.max(PMIN, p));
+  if (from!=='range') pr.value = toV(P);
+  const t = RT.patch*P, th = RT.hot*P, showHot = hotT.checked;
+  const exact = CONFIG.powerVsOwen.find(r=>Math.abs(r.p-P)<1e-9);
+  const hotIsResult = Math.abs(P-10)<1e-9;
+  $('#pOut').innerHTML = pFmt(P)+' <small>mW</small>';
+  $('#tOut').innerHTML = (exact?exact.t:fmt(t,3))+' <small>°C</small>';
+  $('#hOut').innerHTML = fmt(th,3)+' <small>°C</small>';
+  $('#hotMetric').hidden = !showHot;
+  $('#vOut').textContent = exact ? exact.v : bandVerdict(t);
+  let src;
+  if (exact && (!showHot || hotIsResult)) src = SRC_W(showHot ? 'Both values are results in the write-up' : 'Value from the write-up');
+  else if (exact) src = SRC_W('Patch average from the write-up') + ' ' + SRC_C('Hottest point: computed from the rate, not a result in the write-up');
+  else src = SRC_C('Computed from the rate, not a result in the write-up');
+  $('#srcOut').innerHTML = src;
+  pr.setAttribute('aria-valuetext', `${pFmt(P)} milliwatts, patch average ${exact?exact.t:fmt(t,3)} degrees${showHot?`, hottest point ${fmt(th,3)} degrees`:''}`);
+  $$('#t3 tr[data-p]').forEach(tr=>tr.classList.toggle('hl', !!exact && +tr.dataset.p===exact.p));
+  $$('#powerChips .chip').forEach(c=>c.setAttribute('aria-pressed', !!exact && +c.dataset.p===exact.p));
+  drawMarker();
+}
+pr.addEventListener('input', ()=>setPower(toP(+pr.value),'range'));
+$$('#powerChips .chip').forEach(c=>c.addEventListener('click',()=>setPower(+c.dataset.p)));
+hotT.addEventListener('change', ()=>setPower(P));
+
+/* backward: duration toggle, patch-average rates */
+let DUR = 'sustained';
+const durLabel = {sustained:'Sustained (60 s)', s1:'1 s'};
+$('#t4 tbody').innerHTML = ['s1','sustained'].map(d=>`<tr data-d="${d}"><td>${d==='s1'?'One-second exposure':'Once the tissue has settled (sustained)'}</td><td>${CONFIG.crossings[d]} mW</td></tr>`).join('');
+const tIn = $('#tempIn');
+function setTemp(t){
+  const isOnset = Math.abs(t-CONFIG.crossings.target)<1e-9;
+  $('#onsetChip').setAttribute('aria-pressed', isOnset);
+  $$('#t4 tr[data-d]').forEach(tr=>tr.classList.toggle('hl', isOnset && tr.dataset.d===DUR));
+  if (!(t>0)) { $('#pmaxOut').innerHTML='–'; $('#bsrcOut').innerHTML=''; return; }
+  const rate = DUR==='s1' ? RT.patch1s : RT.patch, p = t/rate;
+  $('#pmaxOut').innerHTML = (isOnset ? CONFIG.crossings[DUR] : fmt(p, p<10?2:1))+' <small>mW</small>';
+  $('#bsrcOut').innerHTML = isOnset
+    ? SRC_W(`Result in the write-up · below the ${CONFIG.routinePowers[0]} mW lowest routine power`)
+    : SRC_C('Computed from the rate, not a result in the write-up');
+}
+const durBtns = $$('#durToggle button');
+function setDur(d){ DUR=d; durBtns.forEach(b=>{ const on=b.dataset.d===d; b.setAttribute('aria-checked',on); b.tabIndex=on?0:-1; }); setTemp(parseFloat(tIn.value)); }
+durBtns.forEach((b,i)=>{ b.addEventListener('click',()=>setDur(b.dataset.d)); b.addEventListener('keydown',e=>{ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return; e.preventDefault(); const k=(i+1)%2; durBtns[k].focus(); setDur(durBtns[k].dataset.d); }); });
+tIn.addEventListener('input',()=>setTemp(parseFloat(tIn.value)));
+$('#onsetChip').addEventListener('click',()=>{ tIn.value=CONFIG.crossings.target; setTemp(CONFIG.crossings.target); });
+setTemp(0.1);
+
+/* Figure 4 interactive: solid = patch average, dashed = hottest point */
+const F = {W:680,H:420,L:70,R:24,T:20,B:56, x0:-1, x1:Math.log10(30), y0:Math.log10(0.015), y1:Math.log10(20)};
+const fx = p => F.L + (Math.log10(p)-F.x0)/(F.x1-F.x0)*(F.W-F.L-F.R);
+const fy = t => F.T + (F.y1-Math.log10(t))/(F.y1-F.y0)*(F.H-F.T-F.B);
+(function(){
+  const s = $('#fig4'), pw=F.W-F.L-F.R, ph=F.H-F.T-F.B;
+  const xt=[0.1,0.3,1,3,10,30], yt=[0.1,1,10];
+  s.innerHTML = `<defs><clipPath id="fc"><rect x="${F.L}" y="${F.T}" width="${pw}" height="${ph}"/></clipPath></defs>
+  <rect x="${F.L}" y="${F.T}" width="${pw}" height="${ph}" fill="#FBFDFE" stroke="#C9DAE2"/>
+  ${[0.02,0.05,0.2,0.3,0.5,2,3,5].map(t=>`<line x1="${F.L}" x2="${F.L+pw}" y1="${fy(t)}" y2="${fy(t)}" stroke="#EEF3F5"/>`).join('')}
+  ${yt.map(t=>`<line x1="${F.L}" x2="${F.L+pw}" y1="${fy(t)}" y2="${fy(t)}" stroke="#DCE7EC"/><text x="${F.L-10}" y="${fy(t)+4}" text-anchor="end" font-size="13" fill="#3F5568">${t}</text>`).join('')}
+  ${xt.map(p=>`<text x="${fx(p)}" y="${F.T+ph+20}" text-anchor="middle" font-size="13" fill="#3F5568">${p}</text>`).join('')}
+  <rect x="${F.L}" y="${fy(2)}" width="${pw}" height="${fy(0.2)-fy(2)}" fill="#DDE6F3" opacity=".9"/>
+  <text x="${F.L+8}" y="${fy(2)+16}" font-size="12" fill="#2B4A74" font-weight="600">Owen: 0.2–2 °C</text>
+  <line x1="${F.L}" x2="${F.L+pw}" y1="${fy(0.1)}" y2="${fy(0.1)}" stroke="#0B1E33" stroke-width="2.5" stroke-dasharray="2 4"/>
+  <text x="${F.L+pw-6}" y="${fy(0.1)-6}" text-anchor="end" font-size="12" fill="#0B1E33" font-weight="600">Owen: 0.1 °C onset</text>
+  ${[3,15].map(p=>`<line x1="${fx(p)}" x2="${fx(p)}" y1="${F.T}" y2="${F.T+ph}" stroke="#8AA3B2"/><text x="${fx(p)+5}" y="${F.T+ph-8}" font-size="12" fill="#3F5568">${p} mW</text>`).join('')}
+  <g clip-path="url(#fc)">
+    <line x1="${fx(0.1)}" y1="${fy(RT.hot*0.1)}" x2="${fx(30)}" y2="${fy(RT.hot*30)}" stroke="#0A6B63" stroke-width="3" stroke-dasharray="10 7"/>
+    <line x1="${fx(0.1)}" y1="${fy(RT.patch*0.1)}" x2="${fx(30)}" y2="${fy(RT.patch*30)}" stroke="#0B3C5D" stroke-width="3.5"/>
+  </g>
+  <text x="${F.L+pw/2}" y="${F.H-8}" text-anchor="middle" font-size="14" fill="#0B1E33">optical power (mW)</text>
+  <text x="18" y="${F.T+ph/2}" text-anchor="middle" font-size="14" fill="#0B1E33" transform="rotate(-90 18 ${F.T+ph/2})">temperature rise (°C)</text>
+  <g id="mkGuides"></g>
+  <circle id="mkHot" r="6" fill="#fff" stroke="#0A6B63" stroke-width="2.5" style="display:none"/>
+  <g class="mk" id="mk" tabindex="0" role="slider" aria-label="Power marker on chart" aria-valuemin="0.1" aria-valuemax="30"><circle class="ring" r="15" fill="rgba(46,196,182,.2)" stroke="#0A6B63" stroke-width="2"/><circle r="6" fill="#0B3C5D"/></g>
+  <g id="mkLabel"></g>`;
+  const mk = $('#mk');
+  let drag=false;
+  const toPower = e => { const pt = s.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const loc = pt.matrixTransform(s.getScreenCTM().inverse()); return Math.pow(10, F.x0 + (loc.x-F.L)/pw*(F.x1-F.x0)); };
+  mk.addEventListener('pointerdown', e=>{ drag=true; mk.setPointerCapture(e.pointerId); mk.style.cursor='grabbing'; });
+  mk.addEventListener('pointermove', e=>{ if(drag) setPower(toPower(e)); });
+  mk.addEventListener('pointerup', ()=>{ drag=false; mk.style.cursor=''; });
+  s.addEventListener('click', e=>{ if (e.target.closest('#mk')) return; setPower(toPower(e)); });
+  mk.addEventListener('keydown', e=>{ const d={ArrowRight:10,ArrowUp:10,ArrowLeft:-10,ArrowDown:-10,PageUp:100,PageDown:-100}[e.key]; if(d!==undefined){ e.preventDefault(); setPower(toP(Math.max(0,Math.min(1000,toV(P)+d)))); } if(e.key==='Home'){e.preventDefault();setPower(PMIN);} if(e.key==='End'){e.preventDefault();setPower(PMAX);} });
+})();
+function drawMarker(){
+  const t = RT.patch*P, th = RT.hot*P, x=fx(P), y=fy(t), mk=$('#mk'); if(!mk) return;
+  const exact = CONFIG.powerVsOwen.find(r=>Math.abs(r.p-P)<1e-9), tTxt = exact?exact.t:fmt(t,3), showHot = hotT.checked;
+  mk.setAttribute('transform',`translate(${x},${y})`);
+  mk.setAttribute('aria-valuenow', P.toFixed(2)); mk.setAttribute('aria-valuetext', `${pFmt(P)} mW gives a patch average of ${tTxt} °C${showHot?` and a hottest point of ${fmt(th,3)} °C`:''}`);
+  const hd = $('#mkHot'); hd.style.display = showHot ? '' : 'none'; hd.setAttribute('cx', x); hd.setAttribute('cy', fy(th));
+  $('#mkGuides').innerHTML = `<line x1="${x}" x2="${x}" y1="${showHot?fy(th):y}" y2="${F.H-F.B}" stroke="#2EC4B6" stroke-dasharray="4 3"/><line x1="${F.L}" x2="${x}" y1="${y}" y2="${y}" stroke="#2EC4B6" stroke-dasharray="4 3"/>`;
+  const right = x > F.W-220, bh = showHot?60:44;
+  $('#mkLabel').innerHTML = `<g transform="translate(${right?x-190:x+20},${Math.min(F.H-F.B-bh-6,Math.max(F.T+8,y-34))})"><rect width="170" height="${bh}" rx="10" fill="#0A1F44"/><text x="12" y="19" font-size="13" fill="#fff" font-weight="600">${pFmt(P)} mW → ${tTxt} °C</text><text x="12" y="35" font-size="11" fill="#BFE0EC">patch average, 60 s</text>${showHot?`<text x="12" y="51" font-size="11" fill="#7BE0AD">hottest point: ${fmt(th,3)} °C</text>`:''}</g>`;
+}
+setPower(3);
+
+$('#owen').innerHTML = CONFIG.owen.map(o=>`<div><b>${o.q}</b>${o.c}</div>`).join('');
+
+/* 7. debug diary */
+const cats = CONFIG.diaryCats;
+$('#diaryFilters').innerHTML = cats.map((c,i)=>`<button class="chip" aria-pressed="${i===0}" data-c="${c}">${c} <small>(${c==='All'?CONFIG.diary.length:CONFIG.diary.filter(d=>d.cat===c).length})</small></button>`).join('');
+$('#diaryCards').innerHTML = CONFIG.diary.map((d,i)=>`<article class="dcard reveal" data-c="${d.cat}"><h3 style="margin:0"><button aria-expanded="false" aria-controls="dd-${i}"><span class="cat">${d.cat}</span><span style="display:block;font:600 1.02rem/1.35 var(--sans);margin-top:.35em">${d.problem}</span><span class="more">Show what I tried →</span></button></h3><div class="body" id="dd-${i}" hidden><dl><dt>Problem</dt><dd>${d.problem}</dd><dt>What I tried (with Claude support)</dt><dd>${d.tried}</dd><dt>What worked (with Claude support)</dt><dd>${d.worked}</dd></dl></div></article>`).join('');
+$$('#diaryCards .reveal').forEach(el=>rev.observe(el));
+$$('#diaryCards button').forEach(b=>b.addEventListener('click',()=>{ const o=b.getAttribute('aria-expanded')==='true'; b.setAttribute('aria-expanded',!o); $('#'+b.getAttribute('aria-controls')).hidden=o; b.querySelector('.more').textContent = o?'Show what I tried →':'Hide ↑'; }));
+$$('#diaryFilters .chip').forEach(c=>c.addEventListener('click',()=>{ $$('#diaryFilters .chip').forEach(x=>x.setAttribute('aria-pressed',x===c)); $$('.dcard').forEach(d=>d.hidden = !(c.dataset.c==='All'||d.dataset.c===c.dataset.c)); }));
+
+/* 8. predict + quiz */
+const g = $('#guess');
+g.addEventListener('input',()=>$('#guessOut').textContent = fmt(+g.value,2)+' °C');
+$('#guessBtn').addEventListener('click',()=>{
+  const row = CONFIG.powerVsOwen.find(r=>r.p===3), actual = +row.t, off = Math.abs(+g.value-actual);
+  const quip = off<0.1?'Uncanny. Have you run this model before?': off<0.4?'Close! Your intuition for heat is decent.': off<1?'Not bad.':'Way off, which is exactly why we predict first.';
+  $('#guessFb').innerHTML = `The model predicts a patch average of <b>${row.t} °C</b> at 3 mW after 60 s of continuous light. You were <b>${fmt(off,2)} °C</b> off. ${quip} That sits <b>${row.v.toLowerCase()}</b> the 0.2–2 °C range Owen et al. report for commonly used protocols. (A model prediction, not a measurement.)`;
+  g.disabled = true; $('#guessBtn').disabled = true;
+});
+let qi=0, score=0;
+const C = 2*Math.PI*34;
+function ring(done){ return `<svg class="ring" viewBox="0 0 84 84" aria-hidden="true"><circle class="bg" cx="42" cy="42" r="34"/><circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-done/CONFIG.quiz.length)}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="#0B1E33">${done}/${CONFIG.quiz.length}</text></svg>`; }
+function renderQ(){
+  const card = $('#quizCard');
+  if (qi>=CONFIG.quiz.length) {
+    const n=CONFIG.quiz.length, title = score===n?'Replication-ready':score>=4?'Careful reader':'Back to the debug diary';
+    card.innerHTML = `<span class="pill">Quiz complete</span><div class="badge" style="margin-top:14px"><div class="medal">${score}/${n}</div><div><b style="font-size:1.2rem">${title}</b><p style="margin:.3em 0 0;color:#CFE8F3">You answered ${score} of ${n} correctly.</p></div></div>
+      <div class="btnrow"><button class="btn" id="share">Share your score</button><button class="btn small outline" id="retry">Try again</button></div>`;
+    $('#share').addEventListener('click', async ()=>{ const txt=`I scored ${score}/${n} on the "Reproducing the light-and-heat model of in vivo optogenetics" quiz (Optogenetics · Build project).`; try{ await navigator.clipboard.writeText(txt); toast('Score copied to clipboard'); }catch{ toast(txt); } });
+    $('#retry').addEventListener('click',()=>{ qi=0; score=0; renderQ(); $('#quizCard button')?.focus(); });
+    $('#share').focus();
+    return;
+  }
+  const q = CONFIG.quiz[qi];
+  card.innerHTML = `<div class="qhead">${ring(qi)}<div><span class="pill blue">Question ${qi+1} of ${CONFIG.quiz.length}</span><h3 style="margin-top:8px" id="qtext">${q.q}</h3></div></div>
+    <div class="opts" role="group" aria-labelledby="qtext">${q.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div>
+    <p class="feedback" id="qfb" aria-live="polite"></p><button class="btn small dark" id="qnext" hidden>${qi===CONFIG.quiz.length-1?'See my badge':'Next question →'}</button>`;
+  $$('.opt',card).forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i, ok=i===q.a; if(ok) score++;
+    $$('.opt',card).forEach(x=>{ x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right'); else if(x===b) x.classList.add('bad'); });
+    $('#qfb').innerHTML = (ok?'<b>Correct.</b> ':'<b>Not quite.</b> The answer: '+q.o[q.a]+'. ')+q.e;
+    const n=$('#qnext'); n.hidden=false; n.focus();
+  }));
+  $('#qnext').addEventListener('click',()=>{ qi++; renderQ(); $('#quizCard .opt, #quizCard #share')?.focus(); });
+}
+renderQ();
+
+/* 9. limitations accordion */
+$('#limitsAcc').innerHTML = CONFIG.limitations.map((l,i)=>`<div class="acc-item"><h3><button aria-expanded="${i===0}" aria-controls="lim-${i}" id="limb-${i}">${l.t}</button></h3><div class="panel" id="lim-${i}" role="region" aria-labelledby="limb-${i}" ${i===0?'':'hidden'}><p style="margin:0">${l.b}</p></div></div>`).join('');
+$$('#limitsAcc button').forEach(b=>b.addEventListener('click',()=>{ const o=b.getAttribute('aria-expanded')==='true'; b.setAttribute('aria-expanded',!o); $('#'+b.getAttribute('aria-controls')).hidden=o; }));
+</script>
+</body>
+</html>
